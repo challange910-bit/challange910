@@ -1,0 +1,16 @@
+{
+  "name": "Gray Hair Pop - 흰머리 쏙쏙",
+  "short_name": "흰머리 쏙쏙",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "portrait",
+  "background_color": "#fff9f2",
+  "theme_color": "#dc4234",
+  "icons": [
+    {
+      "src": "brand-icon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

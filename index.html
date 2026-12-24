@@ -1,0 +1,3116 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>흰머리 쏙쏙</title>
+<style>
+  :root {
+    --scalp-center: #f4dfcb;
+    --scalp-mid: #e4c2a4;
+    --scalp-edge: #c79878;
+    --ink: #2b1d17;
+    --ink-soft: #644a3c;
+    --pill-bg: rgba(255, 250, 244, 0.92);
+    --pill-border: rgba(94, 62, 44, 0.16);
+    --accent: #e45c3a;
+    --accent-press: #c74727;
+    --shadow: 0 10px 28px rgba(62, 34, 18, 0.22);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --scalp-center: #d9b89c;
+      --scalp-mid: #c29a7b;
+      --scalp-edge: #936a4e;
+      --ink: #241610;
+      --ink-soft: #573d30;
+      --pill-bg: rgba(252, 243, 234, 0.94);
+      --pill-border: rgba(74, 44, 28, 0.22);
+      --shadow: 0 10px 30px rgba(24, 12, 6, 0.34);
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+    background: var(--scalp-edge); color: var(--ink);
+    font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+  }
+  #app {
+    position: relative; width: 100%; height: 100%; overflow: hidden; touch-action: none;
+    background: radial-gradient(ellipse 68% 72% at 50% 46%, var(--scalp-center) 0%, var(--scalp-mid) 56%, var(--scalp-edge) 100%);
+  }
+  canvas#stage { display: block; width: 100%; height: 100%; touch-action: none; cursor: none; }
+  @media (pointer: coarse) { canvas#stage { cursor: default; } }
+
+  /* Top HUD */
+  .hud-top {
+    position: absolute; top: max(10px, env(safe-area-inset-top)); left: 8px; right: 8px;
+    display: flex; align-items: center; justify-content: space-between; gap: 4px; pointer-events: none; z-index: 10;
+  }
+  .hud-group { display: flex; align-items: center; gap: 4px; pointer-events: auto; }
+
+  .stat-pill {
+    display: inline-flex; align-items: center; gap: 4px; height: 38px; padding: 0 10px;
+    border-radius: 999px; background: var(--pill-bg); border: 1px solid var(--pill-border);
+    box-shadow: 0 4px 12px rgba(56, 30, 16, 0.14);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    font-size: 12px; font-weight: 700; color: var(--ink); white-space: nowrap;
+  }
+  .stat-pill .label { color: var(--ink-soft); font-weight: 600; font-size: 10.5px; }
+  .stat-pill .num { font-family: "Jua", "Pretendard", sans-serif; font-size: 17px; transition: transform 0.15s ease; }
+  .stat-pill .num.bump { transform: scale(1.28); color: var(--accent); }
+  .stat-pill .num.neg { color: #d93829; }
+  .stat-pill .divider { width: 1px; height: 14px; background: rgba(94,62,44,0.22); margin: 0 2px; }
+
+  .seg-switch {
+    display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px;
+    background: var(--pill-bg); border: 1px solid var(--pill-border);
+    box-shadow: 0 4px 12px rgba(56, 30, 16, 0.14);
+  }
+  .seg-btn {
+    height: 32px; padding: 0 8px; border-radius: 999px; border: none;
+    background: transparent; color: var(--ink-soft);
+    font-family: "Pretendard", sans-serif; font-size: 11.5px; font-weight: 700; cursor: pointer; white-space: nowrap;
+  }
+  .seg-btn.active { background: var(--ink); color: #fff6ee; }
+  .seg-btn.hard.active { background: var(--accent); color: #fff; }
+
+  .icon-btn {
+    width: 36px; height: 36px; border-radius: 50%;
+    border: 1px solid var(--pill-border); background: var(--pill-bg);
+    box-shadow: 0 4px 12px rgba(56, 30, 16, 0.14);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    display: inline-flex; align-items: center; justify-content: center;
+    color: var(--ink); cursor: pointer; padding: 0;
+  }
+  .icon-btn:active { transform: scale(0.92); }
+  .icon-btn.active { background: var(--ink); color: #fff6ee; }
+  .icon-btn svg { width: 16px; height: 16px; }
+
+  /* Area bar */
+  .area-bar {
+    position: absolute; top: calc(max(10px, env(safe-area-inset-top)) + 44px); left: 8px; right: 8px;
+    display: flex; justify-content: center; align-items: center; gap: 6px; pointer-events: none; z-index: 10;
+  }
+  .area-bar .seg-switch, .area-bar .score-board-btn { pointer-events: auto; }
+  .area-btn {
+    height: 30px; padding: 0 11px; border-radius: 999px; border: none;
+    background: transparent; color: var(--ink-soft);
+    font-family: "Pretendard", sans-serif; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap;
+  }
+  .area-btn.active { background: #4a3123; color: #fff6ee; }
+
+  .score-board-btn {
+    height: 36px; padding: 0 10px; border-radius: 999px;
+    border: 1px solid var(--pill-border); background: var(--pill-bg);
+    font-family: "Pretendard", sans-serif; font-size: 11.5px; font-weight: 700; color: var(--ink);
+    box-shadow: 0 4px 12px rgba(56, 30, 16, 0.14); cursor: pointer;
+  }
+
+  /* Minimap overlay (shown when magnifying zoom is ON) */
+  .minimap-box {
+    position: absolute;
+    top: calc(max(10px, env(safe-area-inset-top)) + 50px);
+    right: 10px;
+    width: 104px;
+    padding: 4px;
+    border-radius: 14px;
+    background: var(--pill-bg);
+    border: 1.5px solid rgba(228, 92, 58, 0.48);
+    box-shadow: 0 8px 20px rgba(43, 29, 23, 0.25);
+    z-index: 15;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    touch-action: none;
+  }
+  .minimap-box.show { display: flex; }
+  #minimap {
+    display: block;
+    width: 96px;
+    height: 120px;
+    border-radius: 9px;
+    background: #e2be9e;
+    touch-action: none;
+    cursor: pointer;
+  }
+  .minimap-cap {
+    font-size: 9.5px;
+    font-weight: 700;
+    color: var(--ink-soft);
+  }
+
+  #menuTimeBtn {
+    background: #dc4234 !important;
+    color: #ffffff !important;
+    border: 1.5px solid #b93125 !important;
+    box-shadow: 0 6px 16px rgba(220, 66, 52, 0.28) !important;
+  }
+  #menuTimeBtn:active { transform: scale(0.97); }
+  /* Final 10-second non-blocking countdown */
+  .final-cd {
+    position: absolute; left: 50%; top: 104px; transform: translateX(-50%);
+    z-index: 10; pointer-events: none; display: none;
+    font-family: "Jua", "Pretendard", sans-serif; font-size: 64px; font-weight: 900; line-height: 1;
+    color: rgba(217, 56, 41, 0.9); text-shadow: 0 4px 16px rgba(255,255,255,0.85), 0 2px 6px rgba(155,45,20,0.28);
+  }
+  .final-cd.show { display: block; }
+  .final-cd.pop { animation: finalCdPop 0.35s ease; }
+  @keyframes finalCdPop {
+    0% { transform: translateX(-50%) scale(1.42); opacity: 1; }
+    100% { transform: translateX(-50%) scale(1); opacity: 0.88; }
+  }
+
+  /* Left-Side Pinch Button */
+  .pinch-zone {
+    position: absolute; left: 14px; bottom: calc(max(12px, env(safe-area-inset-bottom)) + 78px);
+    z-index: 12; display: none; flex-direction: column; align-items: center; gap: 5px; pointer-events: auto;
+  }
+  .pinch-zone.show { display: flex; }
+  .pinch-btn {
+    width: 86px; height: 86px; border-radius: 50%;
+    border: 3px solid rgba(255, 250, 244, 0.94);
+    background: linear-gradient(145deg, #ef6d4a, #d84b2a); color: #fff;
+    box-shadow: 0 10px 26px rgba(155, 45, 20, 0.4), inset 0 2px 4px rgba(255,255,255,0.28);
+    font-family: "Jua", "Pretendard", sans-serif; font-size: 17px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    cursor: pointer; touch-action: none; transition: transform 0.08s ease;
+  }
+  .pinch-btn svg { width: 25px; height: 25px; }
+  .pinch-btn.pressed { transform: scale(0.91); background: linear-gradient(145deg, #b9381c, #992a13); }
+  .pinch-label { font-size: 11px; font-weight: 700; color: #fffaf3; background: rgba(43, 29, 23, 0.76); padding: 2px 8px; border-radius: 999px; }
+
+  /* Combo & hint */
+  .float-status {
+    position: absolute; bottom: calc(max(12px, env(safe-area-inset-bottom)) + 78px); left: 12px; right: 12px;
+    display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; z-index: 9;
+  }
+  .float-status.hard-layout { align-items: flex-end; left: 112px; }
+  .combo-pill {
+    padding: 5px 13px; border-radius: 999px; background: rgba(43, 29, 23, 0.9); color: #fff4e6;
+    font-family: "Jua", "Pretendard", sans-serif; font-size: 15px;
+    opacity: 0; transform: translateY(8px) scale(0.94); transition: opacity 0.18s ease, transform 0.18s ease;
+  }
+  .combo-pill.show { opacity: 1; transform: translateY(0) scale(1); }
+  .combo-pill.pop { animation: comboBump 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
+  @keyframes comboBump {
+    0% { transform: scale(0.85); }
+    45% { transform: scale(1.24); }
+    100% { transform: scale(1); }
+  }
+  .hint-chip {
+    padding: 6px 12px; border-radius: 999px; background: rgba(255, 250, 244, 0.88);
+    border: 1px solid var(--pill-border); font-size: 11.5px; font-weight: 600; color: var(--ink-soft);
+    transition: opacity 0.3s ease; text-align: right;
+  }
+  .hint-chip.hide { opacity: 0; }
+
+  /* Tool Tray */
+  body.ads-banner-on .tool-tray-wrap {
+    bottom: calc(max(10px, env(safe-area-inset-bottom)) + 56px);
+  }
+  .ad-banner-slot {
+    position: fixed; bottom: 0; left: 0; right: 0; height: 50px;
+    display: none; align-items: center; justify-content: center;
+    background: rgba(255,255,255,0.95); z-index: 9;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  body.ads-banner-on .ad-banner-slot { display: flex; }
+  .ad-reward-btn {
+    width: 100%; border: none; border-radius: 14px; padding: 12px 14px;
+    background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #fff;
+    font-size: 14px; font-weight: 800; cursor: pointer;
+    box-shadow: 0 6px 14px rgba(37,99,235,0.28);
+  }
+  .ad-reward-btn.hidden { display: none; }
+  .tool-tray-wrap {
+    position: absolute; bottom: max(10px, env(safe-area-inset-bottom)); left: 10px; right: 10px;
+    display: flex; justify-content: center; pointer-events: none; z-index: 10;
+  }
+  .tool-tray {
+    display: flex; align-items: stretch; gap: 5px; padding: 5px; border-radius: 22px;
+    background: var(--pill-bg); border: 1px solid var(--pill-border);
+    box-shadow: 0 8px 24px rgba(56, 30, 16, 0.22);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    pointer-events: auto; max-width: 100%; overflow-x: auto; min-width: 0;
+  }
+  .tool-btn {
+    flex: 1 0 auto; min-width: 72px; min-height: 52px; padding: 5px 9px;
+    border-radius: 16px; border: 1.5px solid transparent; background: transparent; color: var(--ink-soft);
+    cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  }
+  .tool-btn svg { width: 21px; height: 21px; }
+  .tool-btn .t-name { font-size: 12px; font-weight: 700; white-space: nowrap; }
+  .tool-btn.active { background: #2b1d17; color: #fff6ee; box-shadow: 0 4px 12px rgba(43, 29, 23, 0.28); }
+  .tool-btn:active { transform: scale(0.94); }
+
+  /* Overlays */
+  .overlay {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    padding: 18px; padding-bottom: max(18px, env(safe-area-inset-bottom));
+    background: rgba(58, 36, 22, 0.38); backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
+    z-index: 20; transition: opacity 0.22s ease;
+  }
+  .overlay.hidden { opacity: 0; pointer-events: none; }
+  .sheet {
+    position: relative; width: 100%; max-width: 400px; max-height: 88vh; overflow-y: auto; border-radius: 26px;
+    background: #fff9f2; border: 1px solid rgba(94, 62, 44, 0.16);
+    box-shadow: var(--shadow); padding: 20px 18px 18px; text-align: center;
+  }
+  .menu-lang-wrap {
+    position: absolute; top: 14px; left: 14px; z-index: 6; text-align: left;
+  }
+  .lang-trigger {
+    display: inline-flex; align-items: center; gap: 3px; padding: 6px 10px;
+    border-radius: 999px; border: 1.5px solid #e0cfbe; background: #f6ecdf;
+    color: var(--ink-soft); font-size: 11.5px; font-weight: 800; cursor: pointer;
+  }
+  .lang-trigger:active { transform: scale(0.96); }
+  .lang-dropdown {
+    position: absolute; top: calc(100% + 6px); left: 0; min-width: 122px;
+    background: #fff9f2; border: 1.5px solid #e0cfbe; border-radius: 14px;
+    box-shadow: 0 10px 24px rgba(43, 29, 23, 0.18); padding: 4px;
+    display: none; flex-direction: column; gap: 2px;
+  }
+  .lang-dropdown.open { display: flex; }
+  .lang-btn {
+    width: 100%; text-align: left; padding: 7px 10px; border-radius: 10px; border: none;
+    background: transparent; color: var(--ink); font-size: 12.5px; font-weight: 700; cursor: pointer; white-space: nowrap;
+  }
+  .lang-btn.active { background: #2b1d17; color: #fff6ee; }
+  .menu-tut-btn {
+    position: absolute; top: 14px; right: 14px; padding: 6px 10px; border-radius: 999px;
+    border: 1.5px solid #e0cfbe; background: #f6ecdf; color: var(--ink-soft);
+    font-size: 11.5px; font-weight: 800; cursor: pointer; z-index: 2;
+  }
+  .menu-tut-btn:active { transform: scale(0.96); }
+  .tut-step-box {
+    background: #f8efe4; border: 1.5px solid #e6d5c3; border-radius: 16px;
+    padding: 16px 14px; margin: 10px 0 14px; text-align: left; min-height: 118px;
+  }
+  .tut-badge { display: inline-block; font-size: 11px; font-weight: 800; color: var(--accent); margin-bottom: 6px; }
+  .tut-title { font-family: "Jua", "Pretendard", sans-serif; font-size: 20px; color: var(--ink); margin: 0 0 6px; }
+  .tut-desc { font-size: 13.5px; line-height: 1.6; color: var(--ink-soft); margin: 0; white-space: pre-line; }
+  .tut-dots { display: flex; justify-content: center; gap: 6px; margin-bottom: 12px; }
+  .tut-dot { width: 8px; height: 8px; border-radius: 999px; background: #e0d2c4; }
+  .tut-dot.active { background: var(--accent); width: 20px; }
+  .brand-img {
+    width: 68px; height: 68px; margin: 0 auto 6px; display: block;
+    border-radius: 18px; object-fit: cover;
+    box-shadow: 0 6px 16px rgba(24, 18, 16, 0.24);
+    border: 1.5px solid rgba(255, 255, 255, 0.65);
+  }
+  .sheet h1 { margin: 0 0 6px; font-family: "Jua", "Pretendard", sans-serif; font-size: 29px; font-weight: 400; color: var(--ink); }
+  .sheet .sub { margin: 0 0 12px; font-size: 13px; line-height: 1.45; color: var(--ink-soft); }
+
+  .rule-row {
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-bottom: 12px;
+    font-size: 11.5px; font-weight: 700;
+  }
+  .rule-chip { padding: 4px 8px; border-radius: 999px; background: #f3e6d8; color: var(--ink); }
+  .rule-chip.gold { background: #fff3c4; color: #8c6000; }
+  .rule-chip.neg { background: #fde2de; color: #b52b1d; }
+
+  .area-pick-row { display: flex; gap: 6px; margin-bottom: 12px; }
+  .area-card-btn {
+    flex: 1; padding: 9px 4px; border-radius: 14px; border: 1.5px solid #dfd0c0;
+    background: #f8efe6; color: var(--ink); cursor: pointer;
+    font-family: "Pretendard", sans-serif; font-size: 13px; font-weight: 700;
+    display: flex; flex-direction: column; gap: 2px; align-items: center;
+  }
+  .area-card-btn span { font-size: 10.5px; color: var(--ink-soft); font-weight: 600; }
+  .area-card-btn.active { border-color: var(--accent); background: #fff0ea; color: #9c3118; }
+
+  /* Countdown overlay (3, 2, 1, 흰머리 뽑기 시작!) */
+  .countdown-overlay {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: rgba(38, 22, 14, 0.42); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px);
+    z-index: 25; pointer-events: auto;
+  }
+  .countdown-overlay.hidden { display: none; }
+  .countdown-text {
+    font-family: "Jua", "Pretendard", sans-serif; color: #fffaf3;
+    font-size: 86px; text-align: center; padding: 0 20px; line-height: 1.15;
+    text-shadow: 0 8px 26px rgba(43, 29, 23, 0.65), 0 0 18px rgba(255, 200, 90, 0.5);
+    animation: popCount 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  .countdown-text.go { font-size: 40px; color: #ffe066; }
+  @keyframes popCount {
+    0% { transform: scale(0.45); opacity: 0; }
+    35% { transform: scale(1.14); opacity: 1; }
+    80% { transform: scale(1); opacity: 1; }
+    100% { transform: scale(0.95); opacity: 0.92; }
+  }
+
+  /* Compact in-game skin strip (above bottom tool tray) */
+  .ingame-skin-row {
+    position: absolute; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 68px); left: 50%;
+    transform: translateX(-50%); display: none; gap: 4px; padding: 3px; border-radius: 999px;
+    background: var(--pill-bg); border: 1px solid var(--pill-border);
+    box-shadow: 0 4px 12px rgba(43, 29, 23, 0.16); z-index: 11;
+  }
+  .ingame-skin-row.show { display: flex; }
+  .ingame-skin-row .skin-btn { flex: 0 0 auto; padding: 4px 9px; border-radius: 999px; font-size: 10.5px; }
+
+  .skin-btn {
+    flex: 1; padding: 7px 6px; border-radius: 11px; border: 1.5px solid #dfd0c0;
+    background: #f8efe6; color: var(--ink-soft); font-size: 11.5px; font-weight: 700; cursor: pointer;
+  }
+  .skin-btn.active { border-color: #2b1d17; background: #2b1d17; color: #fff6ee; }
+  .skin-btn.gold.active { border-color: #c98a00; background: linear-gradient(135deg, #ffd44d, #e09f00); color: #2b1d17; }
+  .skin-btn.diamond.active { border-color: #2b7ea1; background: linear-gradient(135deg, #9be7ff, #38b6ff); color: #103242; }
+  .skin-btn:disabled { opacity: 0.48; cursor: default; }
+  .fever-banner {
+    position: absolute; top: calc(max(10px, env(safe-area-inset-top)) + 48px); left: 50%; transform: translateX(-50%);
+    padding: 5px 14px; border-radius: 999px;
+    background: linear-gradient(90deg, #ff9900, #ff4d4d); color: #fff;
+    font-family: "Jua", "Pretendard", sans-serif; font-size: 14px;
+    box-shadow: 0 6px 18px rgba(255, 110, 0, 0.42); z-index: 12; display: none; pointer-events: none;
+  }
+  .fever-banner.show { display: block; animation: pulseFever 0.55s ease-in-out infinite alternate; }
+  @keyframes pulseFever { from { transform: translateX(-50%) scale(1); } to { transform: translateX(-50%) scale(1.06); } }
+
+  .best-row { display: flex; justify-content: center; gap: 8px; margin-bottom: 12px; }
+  .best-box { flex: 1; border-radius: 14px; background: #f5e9dc; padding: 8px 6px; }
+  .best-box .b-label { font-size: 11px; color: var(--ink-soft); font-weight: 600; }
+  .best-box .b-val { font-family: "Jua", "Pretendard", sans-serif; font-size: 21px; color: var(--ink); margin-top: 1px; }
+
+  .btn-stack { display: flex; flex-direction: column; gap: 8px; }
+  .primary-btn, .secondary-btn, .hard-btn {
+    width: 100%; min-height: 48px; border-radius: 15px; border: none;
+    font-family: "Jua", "Pretendard", sans-serif; font-size: 17px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .hard-btn { background: var(--accent); color: #fff; box-shadow: 0 6px 14px rgba(228, 92, 58, 0.3); }
+  .primary-btn { background: #2b1d17; color: #fff6ee; }
+  .secondary-btn { background: #efe0d1; color: var(--ink); }
+
+  /* Scoreboard / Hall of Fame */
+  .hof-tabs { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; margin: 6px 0 8px; }
+  .hof-tab {
+    padding: 5px 9px; border-radius: 999px; border: 1px solid #dfd0c0;
+    background: #f6ede4; color: var(--ink-soft); font-size: 11px; font-weight: 700; cursor: pointer;
+  }
+  .hof-tab.active { background: #2b1d17; color: #fff6ee; border-color: #2b1d17; }
+  .nick-row { display: flex; gap: 6px; margin: 10px 0 8px; }
+  .nick-input {
+    flex: 1; min-width: 0; height: 42px; padding: 0 12px; border-radius: 12px;
+    border: 1.5px solid #d9c5b2; background: #fff; color: var(--ink);
+    font-family: "Pretendard", sans-serif; font-size: 14px; font-weight: 600;
+    user-select: text; -webkit-user-select: text;
+  }
+  .nick-input:focus { outline: none; border-color: var(--accent); }
+  .nick-save-btn {
+    height: 42px; padding: 0 14px; border-radius: 12px; border: none;
+    background: var(--accent); color: #fff; font-family: "Jua", "Pretendard", sans-serif;
+    font-size: 14px; cursor: pointer; white-space: nowrap;
+  }
+  .nick-save-btn:disabled { background: #c9b5a3; cursor: default; }
+  .nick-change-btn {
+    height: 42px; padding: 0 11px; border-radius: 12px;
+    border: 1.5px solid #d9c5b2; background: #f6ede4; color: var(--ink-soft);
+    font-family: "Pretendard", sans-serif; font-size: 12.5px; font-weight: 700;
+    cursor: pointer; white-space: nowrap;
+  }
+  .nick-confirm-box {
+    margin: 6px 0 8px; padding: 10px 12px; border-radius: 12px;
+    background: #fff0ea; border: 1.5px solid #e45c3a;
+    font-size: 12px; line-height: 1.45; color: #7c2411; text-align: left;
+  }
+  .nick-confirm-box.hidden { display: none; }
+  .nick-confirm-actions { display: flex; gap: 6px; margin-top: 8px; }
+  .nick-confirm-actions button {
+    flex: 1; height: 34px; border-radius: 9px; border: none;
+    font-family: "Pretendard", sans-serif; font-size: 12.5px; font-weight: 700; cursor: pointer;
+  }
+  .btn-cancel-sm { background: #e8dcd0; color: var(--ink); }
+  .btn-danger-sm { background: #d93829; color: #fff; }
+  .nick-input:disabled { background: #f3ece4; color: var(--ink); opacity: 0.9; }
+  .sb-table { width: 100%; border-collapse: collapse; margin: 6px 0 12px; font-size: 12.5px; }
+  .sb-table th, .sb-table td { padding: 7px 6px; border-bottom: 1px solid #eadbcc; text-align: center; }
+  .sb-table th { font-size: 11px; color: var(--ink-soft); font-weight: 700; }
+  .sb-table td.rank-col { width: 42px; font-weight: 700; font-size: 14px; }
+  .sb-table td.nick-col { text-align: left; font-weight: 700; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sb-table td.num { width: 64px; font-family: "Jua", "Pretendard", sans-serif; font-size: 15px; text-align: right; }
+  .sb-table tr.r1 td { background: #fff6cf; }
+  .sb-table tr.r2 td { background: #f2f4f7; }
+  .sb-table tr.r3 td { background: #fcebd9; }
+  .sb-empty { padding: 18px 8px; color: var(--ink-soft); font-size: 12.5px; }
+  .save-msg { font-size: 11.5px; font-weight: 700; color: #2b7a4b; margin: 2px 0 6px; min-height: 16px; }
+  /* Rare Hair Dex (100 collectibles) */
+  .dex-summary { font-size: 13px; color: var(--ink-soft); margin: 0 0 8px; font-weight: 700; }
+  .dex-title-box {
+    background: linear-gradient(135deg, #fff8e6, #f8efe6);
+    border: 1.5px solid #e4c27a; border-radius: 14px;
+    padding: 9px 12px; margin: 0 0 10px; text-align: left;
+  }
+  .dex-title-cur { font-size: 13.5px; font-weight: 800; color: #7a4b00; margin-bottom: 4px; }
+  .dex-title-next { font-size: 11px; color: var(--ink-soft); margin-bottom: 6px; font-weight: 600; }
+  .dex-title-bar { width: 100%; height: 7px; border-radius: 999px; background: #e8d9c5; overflow: hidden; margin-bottom: 6px; }
+  .dex-title-fill { height: 100%; background: linear-gradient(90deg, #e8a422, #e45c3a); border-radius: 999px; transition: width 0.25s; }
+  .dex-title-list {
+    display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px;
+  }
+  .dex-tchip {
+    font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 999px;
+    background: #efe5d8; color: #8c7b6d; border: 1px solid #dfd1c0;
+  }
+  .dex-tchip.earned {
+    background: #fff2c2; color: #7a4b00; border-color: #e0ad38;
+  }
+  .dex-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
+    max-height: 330px; overflow-y: auto; padding-right: 2px; margin-bottom: 12px; text-align: left;
+  }
+  .dex-card {
+    border-radius: 13px; padding: 9px 10px; border: 1.5px solid #e2d4c5; background: #fbf4eb;
+    display: flex; flex-direction: column; gap: 3px;
+  }
+  .dex-card.locked { opacity: 0.56; background: #efe6dc; }
+  .dex-card.t-rare { border-color: #7ea8be; }
+  .dex-card.t-epic { border-color: #9b72cf; background: #f8f2ff; }
+  .dex-card.t-legend { border-color: #e09f00; background: #fff9e6; }
+  .dex-card.t-mythic { border-color: #e45c3a; background: #fff1eb; }
+  .dex-card.t-ultra { border-color: #1fb8d4; background: linear-gradient(135deg, #eefcff, #fff3fb); }
+  .dex-top { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+  .dex-swatch { width: 14px; height: 14px; border-radius: 999px; border: 1.5px solid rgba(43,29,23,0.22); flex-shrink: 0; }
+  .dex-rate { font-size: 10px; font-weight: 800; color: var(--ink-soft); }
+  .dex-name { font-size: 12px; font-weight: 800; color: var(--ink); line-height: 1.25; }
+  .dex-meta { font-size: 10.5px; color: var(--ink-soft); display: flex; justify-content: space-between; }
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="stage"></canvas>
+
+  <!-- Top HUD (clean gameplay-only controls!) -->
+  <div class="hud-top">
+    <div class="hud-group">
+      <div class="stat-pill">
+        <span class="label" id="curLabel">점수</span>
+        <span class="num" id="scoreVal">0</span>
+        <span class="divider"></span>
+        <span class="label">최고</span>
+        <span class="num" id="bestVal">0</span>
+      </div>
+      <div class="stat-pill" id="timerPill" style="display:none;">
+        <span class="label">남은시간:</span>
+        <span class="num" id="timerVal">60초</span>
+      </div>
+    </div>
+
+    <div class="hud-group">
+      <button class="score-board-btn" id="zoomBtn" aria-label="확대" style="display:inline-flex;align-items:center;gap:4px;">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <circle cx="11" cy="11" r="7"></circle><line x1="20" y1="20" x2="16.2" y2="16.2"></line>
+          <line x1="11" y1="8" x2="11" y2="14" id="zoomPlusV"></line><line x1="8" y1="11" x2="14" y2="11"></line>
+        </svg>
+        <span id="zoomLabel">확대</span>
+      </button>
+      <button class="icon-btn" id="soundBtn" aria-label="소리">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" id="soundIconOn">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+        </svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" id="soundIconOff" style="display:none;">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <line x1="22" y1="9" x2="16" y2="15"></line><line x1="16" y1="9" x2="22" y2="15"></line>
+        </svg>
+      </button>
+      <button class="score-board-btn" id="toMenuBtn" aria-label="메인메뉴">메뉴</button>
+    </div>
+  </div>
+
+  <!-- Fever Banner -->
+  <div class="fever-banner" id="feverBanner">🔥 피버 타임! 황금머리 확률 2배!</div>
+
+  <!-- Minimap (shown when magnifying zoom is active) -->
+  <div class="minimap-box" id="minimapBox">
+    <canvas id="minimap" width="96" height="120"></canvas>
+    <span class="minimap-cap">확대 위치 이동</span>
+  </div>
+
+  <!-- Non-blocking final 10-second countdown -->
+  <div class="final-cd" id="finalCd"></div>
+
+  <!-- Left-side Pinch Button -->
+  <div class="pinch-zone" id="pinchZone">
+    <button class="pinch-btn" id="pinchBtn" aria-label="집기 / 당기기">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round">
+        <path d="M6 19 L17 4"/><path d="M11 20 L18 5"/>
+      </svg>
+      <span id="pinchText">집기</span>
+    </button>
+    <span class="pinch-label" id="pinchSub">누른 채 당기기!</span>
+  </div>
+
+  <!-- Combo & Hint -->
+  <div class="float-status hard-layout" id="floatStatus">
+    <div class="combo-pill" id="comboPill">🔥 <span id="comboVal">2</span> 콤보</div>
+    <div class="hint-chip" id="hintChip">왼손 '집기' 누른 채 오른손으로 당겨 보세요!</div>
+  </div>
+
+  <!-- Countdown overlay -->
+  <div class="countdown-overlay hidden" id="countdownOverlay">
+    <div class="countdown-text" id="countdownText">3</div>
+  </div>
+
+  <!-- Tool Progression Tray (24 total tools unlocked by score, horizontally scrollable) -->
+  <div class="tool-tray-wrap">
+    <div class="tool-tray" id="toolTray"></div>
+  </div>
+
+  <!-- Main Menu Overlay -->
+  <div class="overlay" id="startOverlay">
+    <div class="sheet">
+      <div class="menu-lang-wrap" id="menuLangWrap">
+        <button class="lang-trigger" id="langTrigger" type="button"><span id="langCurLabel">🇰🇷 한국어</span> ▾</button>
+        <div class="lang-dropdown" id="langDropdown">
+          <button class="lang-btn active" data-lang="ko">🇰🇷 한국어</button>
+          <button class="lang-btn" data-lang="en">🇺🇸 English</button>
+          <button class="lang-btn" data-lang="zh">🇨🇳 中文</button>
+          <button class="lang-btn" data-lang="ja">🇯🇵 日本語</button>
+          <button class="lang-btn" data-lang="th">🇹🇭 ไทย</button>
+          <button class="lang-btn" data-lang="vi">🇻🇳 Tiếng Việt</button>
+          <button class="lang-btn" data-lang="id">🇮🇩 Indonesia</button>
+        </div>
+      </div>
+      <button class="menu-tut-btn" id="menuTutBtn">❓ 튜토리얼</button>
+      <img class="brand-img" src="brand-icon.png" alt="흰머리 쏙쏙 아이콘">
+      <h1 id="menuTitle">흰머리 쏙쏙</h1>
+      <p class="sub" id="menuDescTime" style="margin-bottom:6px;"><strong>1분 도전</strong>은 제한 시간 안에 최고 기록에 도전하는 모드예요!<br>(5콤보+ <strong>+1초</strong> · 특이새치 <strong>+3초</strong> · 쌍둥이 <strong>+5초</strong> · 검은 머리 3연속 종료)</p>
+      <p class="sub" id="menuDescChill"><strong>무한 모드</strong>는 점수를 쌓아 <strong>총 24종 도구</strong>를 모으는 모드예요!<br>(<strong>500점</strong> 사선 · <strong>1,000점</strong> 황금 · 그 뒤 핀셋은 <strong>?</strong> 비밀!)</p>
+
+      <div class="rule-row" id="menuRuleRow">
+        <span class="rule-chip">긴 +1</span>
+        <span class="rule-chip">짧은 +2</span>
+        <span class="rule-chip gold">황금 +3</span>
+        <span class="rule-chip" style="background:#e6f6ec;color:#1d6b3c;">쌍둥이 왕새치 +5</span>
+        <span class="rule-chip" style="background:#f0e6ff;color:#6429c7;">특이새치 +4~25</span>
+        <span class="rule-chip neg">검은 머리 -1</span>
+      </div>
+
+      <div class="best-row">
+        <div class="best-box"><div class="b-label" id="menuBackBestLabel">무한 최고</div><div class="b-val" id="menuBackBest">0점</div></div>
+        <div class="best-box"><div class="b-label" id="menuTimeBestLabel">1분 최고</div><div class="b-val" id="menuTimeBest">0점</div></div>
+      </div>
+
+      <div class="btn-stack" id="menuBtnStack">
+        <button class="hard-btn" id="menuTimeBtn">⏱️ 1분 도전 시작!</button>
+        <button class="primary-btn" id="menuBackBtn" style="display:none;">♾️ 무한 모드 시작 (아이템 모으기)</button>
+        <button class="secondary-btn" id="menuDexBtn">📖 새치 도감 (0/100)</button>
+        <button class="secondary-btn" id="menuToolDexBtn"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" style="vertical-align:middle;flex-shrink:0;"><path d="M4 18 L18 5"/><path d="M7 21 L20 7"/><path d="M18 5 L20 7"/></svg><span>핀셋 도감 (1/24)</span></button>
+        <button class="secondary-btn" id="menuHofBtn">🏆 명예의 전당</button>
+        <button class="secondary-btn" id="menuShareBtn">👥 친구 초대하기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- First-time Tutorial Prompt Overlay -->
+  <div class="overlay hidden" id="tutAskOverlay">
+    <div class="sheet">
+      <h1 id="tutAskTitle">👋 처음 오셨나요?</h1>
+      <p class="sub" id="tutAskDesc">게임 방법을 10초 만에 볼 수 있어요.<br>튜토리얼을 진행할까요?</p>
+      <div class="btn-stack">
+        <button class="hard-btn" id="tutAskYesBtn">튜토리얼 볼게요</button>
+        <button class="secondary-btn" id="tutAskNoBtn">건너뛰고 바로 할게요</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4-Step Interactive Tutorial Overlay -->
+  <div class="overlay hidden" id="tutOverlay">
+    <div class="sheet">
+      <h1 id="tutHeader">❓ 게임 방법</h1>
+      <div class="tut-step-box">
+        <div class="tut-badge" id="tutBadge">STEP 1 / 4</div>
+        <h2 class="tut-title" id="tutTitle">양손으로 쏙!</h2>
+        <p class="tut-desc" id="tutDesc"></p>
+      </div>
+      <div class="tut-dots" id="tutDots">
+        <span class="tut-dot active"></span>
+        <span class="tut-dot"></span>
+        <span class="tut-dot"></span>
+        <span class="tut-dot"></span>
+      </div>
+      <div class="btn-stack">
+        <button class="hard-btn" id="tutNextBtn">다음</button>
+        <button class="secondary-btn" id="tutSkipBtn">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rare Hair Collection Dex Overlay (100 species) -->
+  <div class="overlay hidden" id="dexOverlay">
+    <div class="sheet" style="max-width: 400px;">
+      <h1 id="dexHeader">📖 새치 도감</h1>
+      <p class="dex-summary" id="dexSummary">수집: 0 / 100 (확률 1% ~ 0.001%)</p>
+      <div class="dex-title-box" id="dexTitleBox">
+        <div class="dex-title-cur" id="dexTitleCur">🏅 칭호 없음</div>
+        <div class="dex-title-next" id="dexTitleNext">10종 수집 시 '새치 입문 전문가' 획득!</div>
+        <div class="dex-title-bar"><div class="dex-title-fill" id="dexTitleFill" style="width:0%"></div></div>
+        <div class="dex-title-list" id="dexTitleList"></div>
+      </div>
+      <div class="dex-grid" id="dexGrid"></div>
+      <div class="btn-stack">
+        <button class="primary-btn" id="closeDexBtn">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tool / Tweezer Collection Dex Overlay (24 tools) -->
+  <div class="overlay hidden" id="toolDexOverlay">
+    <div class="sheet" style="max-width: 400px;">
+      <h1 style="display:flex;align-items:center;justify-content:center;gap:8px;"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#2b1d17" stroke-width="2.4" stroke-linecap="round"><path d="M4 18 L18 5"/><path d="M7 21 L20 7"/><path d="M18 5 L20 7"/></svg><span id="toolDexHeader">핀셋 도감</span></h1>
+      <p class="dex-summary" id="toolDexSummary">해금: 1 / 24</p>
+      <div class="dex-grid" id="toolDexGrid"></div>
+      <div class="btn-stack">
+        <button class="primary-btn" id="closeToolDexBtn">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Friend Invite / Share Overlay -->
+  <div class="overlay hidden" id="shareOverlay">
+    <div class="sheet" style="max-width: 360px;">
+      <h1 id="shareHeader">👥 친구 초대하기</h1>
+      <p class="sub" id="shareSub" style="margin-bottom:10px;">아래 <strong>공유하기</strong> 버튼을 누르면 카톡·문자 등 원하는 앱으로 바로 보낼 수 있어요!</p>
+      <div id="shareGuideBox" style="text-align:left;background:#f7efe6;border-radius:14px;padding:12px 13px;font-size:12.5px;line-height:1.55;color:#2b1d17;margin-bottom:12px;">
+        <div style="margin-bottom:4px;"><strong>내 점수 + Google Play 다운로드 링크</strong>가 한 번에 함께 전송돼요!</div>
+      </div>
+      <div id="shareMsgBox" style="background:#fff;border:1.5px solid #e7d8c9;border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.5;color:#2b1d17;margin-bottom:8px;text-align:left;white-space:pre-line;user-select:text;-webkit-user-select:text;cursor:text;"></div>
+      <p id="shareCopyGuide" style="font-size:11.5px;color:#7a675a;margin:0 0 12px;">위 초대 문구를 <strong>길게 눌러 복사</strong>한 뒤 카톡·문자에 붙여 넣으세요!</p>
+      <div class="btn-stack">
+        <button class="primary-btn" id="nativeShareBtn">📤 공유하기</button>
+        <button class="secondary-btn" id="closeShareBtn">닫기</button>
+      </div>
+      <p id="shareStatusHint" style="font-size:11.5px;color:#b85a20;margin:8px 0 0;min-height:16px;"></p>
+    </div>
+  </div>
+
+  <!-- Hall of Fame Overlay -->
+  <div class="overlay hidden" id="boardOverlay">
+    <div class="sheet">
+      <h1 id="boardHeader">🏆 명예의 전당</h1>
+      <p class="sub" id="boardSub">1~3등은 🥇🥈🥉 메달, 10등까지 올라가요!<br>같이 쓰는 친구들과 기록을 겨뤄 보세요.</p>
+      <div class="hof-tabs" id="hofTabs">
+        <button class="hof-tab active" data-hof="hard_back_time" id="hofTabTime">1분 도전</button>
+        <button class="hof-tab" data-hof="hard_back_chill" id="hofTabChill">무한 모드</button>
+      </div>
+      <div class="nick-row" id="boardNickRow">
+        <input type="text" class="nick-input" id="boardNickInput" maxlength="12" placeholder="내 닉네임 (예: 뽑기장인)">
+        <button class="nick-change-btn" id="boardChangeNickBtn" style="display:none;">변경</button>
+        <button class="nick-save-btn" id="boardSaveBtn">내 최고점 등록</button>
+      </div>
+      <div class="nick-confirm-box hidden" id="boardConfirmBox">
+        <strong>닉네임을 바꿀까요?</strong><br>
+        바꾸면 기존 닉네임의 모든 명예의 전당 기록이 삭제돼요.
+        <div class="nick-confirm-actions">
+          <button class="btn-cancel-sm" id="boardCancelChange">취소</button>
+          <button class="btn-danger-sm" id="boardConfirmChange">삭제하고 변경</button>
+        </div>
+      </div>
+      <div class="save-msg" id="boardSaveMsg"></div>
+      <table class="sb-table" id="sbTable">
+        <thead>
+          <tr><th id="sbThRank">순위</th><th id="sbThNick" style="text-align:left;">닉네임</th><th id="sbThScore" style="text-align:right;">점수</th></tr>
+        </thead>
+        <tbody id="sbBody"></tbody>
+      </table>
+      <div class="btn-stack">
+        <button class="hard-btn" id="boardRetryTimeBtn" style="display:none;">⏱️ 1분 다시 시작</button>
+        <button class="secondary-btn" id="boardToMenuBtn" style="display:none;">메인메뉴로</button>
+        <button class="primary-btn" id="closeBoardBtn">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fail Overlay -->
+  <div class="overlay hidden" id="failOverlay">
+    <div class="sheet">
+      <h1 id="failHeader">앗, 실패!</h1>
+      <p class="sub" id="failReason">검은 머리를 뽑았어요!</p>
+      <div class="best-row">
+        <div class="best-box"><div class="b-label" id="failScoreLabel">현재 점수</div><div class="b-val" id="failScoreVal">0점</div></div>
+        <div class="best-box"><div class="b-label" id="failBestLabel">최고 점수</div><div class="b-val" id="failBestVal">0점</div></div>
+      </div>
+      <div class="btn-stack">
+        <button class="ad-reward-btn hidden" id="failAdReviveBtn">🎬 광고 보고 1번 부활하기</button>
+        <button class="hard-btn" id="failRetryBtn">다시 시도</button>
+        <button class="secondary-btn" id="failMenuBtn">메인메뉴로</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Result Overlay (1min) -->
+  <div class="overlay hidden" id="resultOverlay">
+    <div class="sheet">
+      <h1 id="resHeader">1분 끝!</h1>
+      <p class="sub" id="resultComment">속이 다 시원하네요!</p>
+      <div class="best-row">
+        <div class="best-box"><div class="b-label" id="resScoreLabel">이번 점수</div><div class="b-val" id="resScore">0점</div></div>
+        <div class="best-box"><div class="b-label" id="resBestLabel">1분 최고</div><div class="b-val" id="resBest">0점</div></div>
+      </div>
+      <div class="nick-row">
+        <input type="text" class="nick-input" id="resNickInput" maxlength="12" placeholder="닉네임 입력 (최대 12자)">
+        <button class="nick-change-btn" id="resChangeNickBtn" style="display:none;">변경</button>
+        <button class="nick-save-btn" id="resSaveBtn">기록 등록</button>
+      </div>
+      <div class="nick-confirm-box hidden" id="resConfirmBox">
+        <strong>닉네임을 바꿀까요?</strong><br>
+        바꾸면 기존 닉네임의 모든 명예의 전당 기록이 삭제돼요.
+        <div class="nick-confirm-actions">
+          <button class="btn-cancel-sm" id="resCancelChange">취소</button>
+          <button class="btn-danger-sm" id="resConfirmChange">삭제하고 변경</button>
+        </div>
+      </div>
+      <div class="save-msg" id="resSaveMsg"></div>
+      <div class="btn-stack">
+        <button class="ad-reward-btn hidden" id="resAdExtraTimeBtn">🎬 광고 보고 +10초 이어하기</button>
+        <button class="hard-btn" id="openHofFromResBtn">🏆 명예의 전당 보기 (TOP 10)</button>
+        <button class="primary-btn" id="retryTimeBtn">⏱️ 1분 한 번 더!</button>
+        <button class="secondary-btn" id="resToBackBtn">♾️ 무한 모드 (아이템 모으기)</button>
+        <button class="secondary-btn" id="resToMenuBtn">메인메뉴로</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('stage');
+  const ctx = canvas.getContext('2d');
+  const minimapBox = document.getElementById('minimapBox');
+  const minimap = document.getElementById('minimap');
+  const mctx = minimap.getContext('2d');
+
+  // UI refs
+  const curLabel = document.getElementById('curLabel');
+  const scoreVal = document.getElementById('scoreVal');
+  const bestVal = document.getElementById('bestVal');
+  const timerPill = document.getElementById('timerPill');
+  const timerVal = document.getElementById('timerVal');
+  const comboPill = document.getElementById('comboPill');
+  const comboVal = document.getElementById('comboVal');
+  const hintChip = document.getElementById('hintChip');
+  const floatStatus = document.getElementById('floatStatus');
+  const zoomBtn = document.getElementById('zoomBtn');
+  const zoomPlusV = document.getElementById('zoomPlusV');
+  const zoomLabel = document.getElementById('zoomLabel');
+  const soundBtn = document.getElementById('soundBtn');
+  const soundIconOn = document.getElementById('soundIconOn');
+  const soundIconOff = document.getElementById('soundIconOff');
+  const toMenuBtn = document.getElementById('toMenuBtn');
+  const menuBackBest = document.getElementById('menuBackBest');
+  const menuTimeBest = document.getElementById('menuTimeBest');
+  const menuBackBtn = document.getElementById('menuBackBtn');
+  const menuTimeBtn = document.getElementById('menuTimeBtn');
+  const toolTray = document.getElementById('toolTray');
+  const feverBanner = document.getElementById('feverBanner');
+  const countdownOverlay = document.getElementById('countdownOverlay');
+  const countdownText = document.getElementById('countdownText');
+  let countdownTimers = [];
+  const pinchZone = document.getElementById('pinchZone');
+  const finalCd = document.getElementById('finalCd');
+  const pinchBtn = document.getElementById('pinchBtn');
+  const pinchText = document.getElementById('pinchText');
+  const pinchSub = document.getElementById('pinchSub');
+  const startOverlay = document.getElementById('startOverlay');
+  const boardOverlay = document.getElementById('boardOverlay');
+  const dexOverlay = document.getElementById('dexOverlay');
+  const toolDexOverlay = document.getElementById('toolDexOverlay');
+  const toolDexSummary = document.getElementById('toolDexSummary');
+  const toolDexGrid = document.getElementById('toolDexGrid');
+  const menuToolDexBtn = document.getElementById('menuToolDexBtn');
+  const shareOverlay = document.getElementById('shareOverlay');
+  const shareMsgBox = document.getElementById('shareMsgBox');
+  const shareStatusHint = document.getElementById('shareStatusHint');
+  const nativeShareBtn = document.getElementById('nativeShareBtn');
+  const tutAskOverlay = document.getElementById('tutAskOverlay');
+  const tutOverlay = document.getElementById('tutOverlay');
+  const tutBadge = document.getElementById('tutBadge');
+  const tutTitle = document.getElementById('tutTitle');
+  const tutDesc = document.getElementById('tutDesc');
+  const tutNextBtn = document.getElementById('tutNextBtn');
+  const tutDots = Array.from(document.querySelectorAll('.tut-dot'));
+  const dexGrid = document.getElementById('dexGrid');
+  const dexSummary = document.getElementById('dexSummary');
+  const dexTitleCur = document.getElementById('dexTitleCur');
+  const dexTitleNext = document.getElementById('dexTitleNext');
+  const dexTitleFill = document.getElementById('dexTitleFill');
+  const dexTitleList = document.getElementById('dexTitleList');
+  const menuDexBtn = document.getElementById('menuDexBtn');
+  const sbBody = document.getElementById('sbBody');
+  const hofTabs = Array.from(document.querySelectorAll('.hof-tab'));
+  const boardNickInput = document.getElementById('boardNickInput');
+  const boardChangeNickBtn = document.getElementById('boardChangeNickBtn');
+  const boardConfirmBox = document.getElementById('boardConfirmBox');
+  const boardSaveBtn = document.getElementById('boardSaveBtn');
+  const boardSaveMsg = document.getElementById('boardSaveMsg');
+  const resNickInput = document.getElementById('resNickInput');
+  const resChangeNickBtn = document.getElementById('resChangeNickBtn');
+  const resConfirmBox = document.getElementById('resConfirmBox');
+  const resSaveBtn = document.getElementById('resSaveBtn');
+  const resSaveMsg = document.getElementById('resSaveMsg');
+  const resultOverlay = document.getElementById('resultOverlay');
+  const failOverlay = document.getElementById('failOverlay');
+  const failReason = document.getElementById('failReason');
+  const failScoreLabel = document.getElementById('failScoreLabel');
+  const failScoreVal = document.getElementById('failScoreVal');
+  const failBestVal = document.getElementById('failBestVal');
+  const startBestLabel = document.getElementById('startBestLabel');
+  const startBestVal = document.getElementById('startBestVal');
+  const startTimeBestVal = document.getElementById('startTimeBestVal');
+  const resScore = document.getElementById('resScore');
+  const resBestLabel = document.getElementById('resBestLabel');
+  const resBest = document.getElementById('resBest');
+  const resultComment = document.getElementById('resultComment');
+  let toolButtons = [];
+
+  // Individual localStorage keys per version!
+  function lsGet(k, fb) { try { const v = localStorage.getItem(k); return v === null ? fb : v; } catch { return fb; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, String(v)); } catch {} }
+  function ssGet(k, fb) { try { const v = sessionStorage.getItem(k); return v === null ? fb : v; } catch { return fb; } }
+  function ssSet(k, v) { try { sessionStorage.setItem(k, String(v)); } catch {} }
+  function getBestKey(d, a, m) { return `pluck_best_${d}_${a}_${m}`; }
+  function readBest(d, a, m) { return parseInt(lsGet(getBestKey(d, a, m), '0'), 10) || 0; }
+  function writeBest(d, a, m, val) { lsSet(getBestKey(d, a, m), val); }
+
+  // Hall of Fame (Top 10 per version, shared via localStorage!)
+  let currentHofKey = 'hard_back_time';
+  let lastFinishedTimeScore = 0;
+  function getHofStorageKey(hofId) { return `pluck_hof_${hofId}`; }
+  const ALL_HOF_IDS = ['hard_back_time', 'hard_back_chill'];
+
+  function sortHof(arr) {
+    // Higher score first; on tie, EARLIEST registered timestamp ranks higher!
+    return arr.sort((a, b) => b.score - a.score || (a.ts || 0) - (b.ts || 0));
+  }
+
+  function readHof(hofId) {
+    try {
+      const raw = lsGet(getHofStorageKey(hofId), '[]');
+      const arr = JSON.parse(raw);
+      if (!Array.isArray(arr)) return [];
+      const valid = arr.filter(x => x && typeof x.name === 'string' && typeof x.score === 'number');
+      // Deduplicate by nickname (case-insensitive), keeping the newest entry
+      const byNick = new Map();
+      for (const e of valid) {
+        const key = e.name.trim().toLowerCase();
+        const prev = byNick.get(key);
+        if (!prev || (e.ts || 0) >= (prev.ts || 0)) byNick.set(key, e);
+      }
+      return sortHof(Array.from(byNick.values())).slice(0, 10);
+    } catch { return []; }
+  }
+  function saveHofEntry(hofId, rawName, pts) {
+    const locked = ssGet('pluck_nick', '');
+    const clean = (locked || rawName || '').trim().slice(0, 12) || '익명';
+    const norm = clean.toLowerCase();
+    ssSet('pluck_nick', clean);
+    const current = readHof(hofId);
+    const filtered = current.filter(e => e.name.trim().toLowerCase() !== norm);
+    const hadPrev = filtered.length !== current.length;
+    filtered.push({ name: clean, score: pts, ts: Date.now() });
+    const top10 = sortHof(filtered).slice(0, 10);
+    lsSet(getHofStorageKey(hofId), JSON.stringify(top10));
+    const rank = top10.findIndex(e => e.name.trim().toLowerCase() === norm) + 1;
+    syncNickLockUI();
+    return { clean, rank, top10, replaced: hadPrev };
+  }
+  function deleteNickEverywhere(oldNick) {
+    const norm = (oldNick || '').trim().toLowerCase();
+    if (!norm) return;
+    for (const id of ALL_HOF_IDS) {
+      const kept = readHof(id).filter(e => e.name.trim().toLowerCase() !== norm);
+      lsSet(getHofStorageKey(id), JSON.stringify(kept));
+    }
+    try { sessionStorage.removeItem('pluck_nick'); } catch {}
+    syncNickLockUI();
+  }
+  function syncNickLockUI() {
+    const locked = ssGet('pluck_nick', '');
+    const isLocked = Boolean(locked);
+    boardNickInput.value = locked;
+    boardNickInput.disabled = isLocked;
+    boardChangeNickBtn.style.display = isLocked ? 'inline-block' : 'none';
+    resNickInput.value = locked;
+    resNickInput.disabled = isLocked;
+    resChangeNickBtn.style.display = isLocked ? 'inline-block' : 'none';
+  }
+  function parseHofId(hofId) {
+    const [d, a, m] = hofId.split('_');
+    return { d, a, m };
+  }
+
+  let soundOn = lsGet('pluck_sound', '1') !== '0';
+  let currentTool = lsGet('pluck_tool', 'finger');
+  let tweezerSkin = 'silver';
+  let difficulty = 'hard';
+  let area = 'back';
+  let feverLeft = 0;
+  let lastPullRawDist = 0, snapWarned = false;
+  function getMaxBest() {
+    return Math.max(readBest('hard', 'back', 'chill'), readBest('hard', 'back', 'time'));
+  }
+  function hasSlantUnlocked() { return getMaxBest() >= 500; }
+  function hasGoldUnlocked() { return getMaxBest() >= 1000; }
+  function hasDiaUnlocked() { return getMaxBest() >= 2000; }
+
+  const AREAS = {
+    crown: { name: '정수리', densityMult: 1.0, rootGrip: 1.0, whiteCount: 10 },
+    back:  { name: '뒤통수', densityMult: 1.52, rootGrip: 1.32, whiteCount: 8 }
+  };
+  const TOOLS = {
+    finger:   { name: '손가락',       short: '손가락',   icon: '',   pickR: 34, pullMult: 1.15, offsetY: -18, isScissor: false, skin: 'silver',   minPts: 0,      stroke: 'currentColor', pal: null },
+    slant:    { name: '사선 핀셋',     short: '사선',     icon: '',   pickR: 26, pullMult: 1.00, offsetY: -36, isScissor: false, skin: 'silver',   minPts: 500,    stroke: '#6c7a86', pal: ['#8d99a4','#dce4eb','#7a8590','#cfd8e0','#ffffff','#9aa6b2'] },
+    gold:     { name: '황금 핀셋',     short: '황금',     icon: '✨', pickR: 26, pullMult: 0.94, offsetY: -36, isScissor: false, skin: 'gold',     minPts: 1000,   stroke: '#e09f00', pal: ['#a66e00','#ffe066','#8c5a00','#ffea80','#fff6cc','#b87c00'] },
+    diamond:  { name: '다이아 핀셋',   short: '다이아',   icon: '💎', pickR: 26, pullMult: 0.88, offsetY: -36, isScissor: false, skin: 'diamond',  minPts: 2000,   stroke: '#38b6ff', pal: ['#1f6f8b','#b8f2ff','#195870','#e3fbff','#ffffff','#58c7f3'] },
+    copper:   { name: '구리 핀셋',     short: '구리',     icon: '🥉', pickR: 26, pullMult: 0.86, offsetY: -36, isScissor: false, skin: 'copper',   minPts: 3000,   stroke: '#b86b3a', pal: ['#7a3e1d','#e6a06e','#6e3518','#f2c094','#fff0e0','#a6582c'] },
+    rosegold: { name: '로즈골드 핀셋', short: '로즈골드', icon: '🌸', pickR: 26, pullMult: 0.85, offsetY: -36, isScissor: false, skin: 'rosegold', minPts: 4000,   stroke: '#d87a8c', pal: ['#9e4f60','#f7b7c4','#8f4455','#ffd6de','#fff4f6','#c96b7e'] },
+    emerald:  { name: '에메랄드 핀셋', short: '에메랄드', icon: '💚', pickR: 26, pullMult: 0.84, offsetY: -36, isScissor: false, skin: 'emerald',  minPts: 5000,   stroke: '#16a34a', pal: ['#0f5e32','#5eead4','#0d4f2a','#86efac','#e8fff2','#15803d'] },
+    sapphire: { name: '사파이어 핀셋', short: '사파이어', icon: '💙', pickR: 26, pullMult: 0.83, offsetY: -36, isScissor: false, skin: 'sapphire', minPts: 6500,   stroke: '#2563eb', pal: ['#173680','#60a5fa','#122966','#93c5fd','#e0f2fe','#1d4ed8'] },
+    ruby:     { name: '루비 핀셋',     short: '루비',     icon: '❤️', pickR: 26, pullMult: 0.82, offsetY: -36, isScissor: false, skin: 'ruby',     minPts: 8000,   stroke: '#dc2626', pal: ['#851520','#fb7185','#6e1019','#fda4af','#fff0f2','#be123c'] },
+    amethyst: { name: '자수정 핀셋',   short: '자수정',   icon: '💜', pickR: 26, pullMult: 0.80, offsetY: -36, isScissor: false, skin: 'amethyst', minPts: 10000,  stroke: '#9333ea', pal: ['#521b87','#c084fc','#421570','#e9d5ff','#faf5ff','#7e22ce'] },
+    obsidian: { name: '흑요석 핀셋',   short: '흑요석',   icon: '🖤', pickR: 26, pullMult: 0.79, offsetY: -36, isScissor: false, skin: 'obsidian', minPts: 12500,  stroke: '#334155', pal: ['#0f172a','#475569','#090d16','#64748b','#cbd5e1','#1e293b'] },
+    pearl:    { name: '진주 핀셋',     short: '진주',     icon: '🤍', pickR: 26, pullMult: 0.78, offsetY: -36, isScissor: false, skin: 'pearl',    minPts: 15000,  stroke: '#b6a8b9', pal: ['#b8b0bd','#f7e8f6','#9d93a3','#e8f5ff','#ffffff','#d9cde0'] },
+    sakura:   { name: '벚꽃 핀셋',     short: '벚꽃',     icon: '🌺', pickR: 26, pullMult: 0.77, offsetY: -36, isScissor: false, skin: 'sakura',   minPts: 18000,  stroke: '#ec4899', pal: ['#be185d','#f9a8d4','#9d174d','#fbcfe8','#fff1f7','#db2777'] },
+    neon:     { name: '네온 핀셋',     short: '네온',     icon: '⚡', pickR: 26, pullMult: 0.76, offsetY: -36, isScissor: false, skin: 'neon',     minPts: 22000,  stroke: '#22c55e', pal: ['#0d7a3c','#a3e635','#086631','#bef264','#ecfccb','#16a34a'] },
+    sunset:   { name: '노을 핀셋',     short: '노을',     icon: '🌅', pickR: 26, pullMult: 0.75, offsetY: -36, isScissor: false, skin: 'sunset',   minPts: 26000,  stroke: '#f97316', pal: ['#9a3412','#fb923c','#7c2d12','#fde047','#ffedd5','#ea580c'] },
+    aurora:   { name: '오로라 핀셋',   short: '오로라',   icon: '🌌', pickR: 26, pullMult: 0.74, offsetY: -36, isScissor: false, skin: 'aurora',   minPts: 30000,  stroke: '#14b8a6', pal: ['#115e59','#2dd4bf','#312e81','#c4b5fd','#e0f2fe','#0d9488'] },
+    glacier:  { name: '빙하 핀셋',     short: '빙하',     icon: '🧊', pickR: 26, pullMult: 0.73, offsetY: -36, isScissor: false, skin: 'glacier',  minPts: 35000,  stroke: '#0ea5e9', pal: ['#075985','#7dd3fc','#0c4a6e','#bae6fd','#f0f9ff','#0284c7'] },
+    magma:    { name: '용암 핀셋',     short: '용암',     icon: '🌋', pickR: 26, pullMult: 0.72, offsetY: -36, isScissor: false, skin: 'magma',    minPts: 40000,  stroke: '#ef4444', pal: ['#7f1d1d','#f97316','#450a0a','#facc15','#fef08a','#b91c1c'] },
+    cyber:    { name: '사이버 핀셋',   short: '사이버',   icon: '🤖', pickR: 26, pullMult: 0.71, offsetY: -36, isScissor: false, skin: 'cyber',    minPts: 46000,  stroke: '#06b6d4', pal: ['#0e7490','#f0abfc','#164e63','#67e8f9','#fae8ff','#a21caf'] },
+    platinum: { name: '백금 핀셋',     short: '백금',     icon: '🪙', pickR: 26, pullMult: 0.70, offsetY: -36, isScissor: false, skin: 'platinum', minPts: 52000,  stroke: '#94a3b8', pal: ['#475569','#e2e8f0','#334155','#f8fafc','#ffffff','#64748b'] },
+    rainbow:  { name: '무지개 핀셋',   short: '무지개',   icon: '🌈', pickR: 26, pullMult: 0.69, offsetY: -36, isScissor: false, skin: 'rainbow',  minPts: 60000,  stroke: '#e11d48', pal: ['#ef4444','#facc15','#22c55e','#3b82f6','#a855f7','#ec4899'] },
+    galaxy:   { name: '은하수 핀셋',   short: '은하수',   icon: '🌠', pickR: 26, pullMult: 0.68, offsetY: -36, isScissor: false, skin: 'galaxy',   minPts: 70000,  stroke: '#6366f1', pal: ['#1e1b4b','#818cf8','#311042','#f472b6','#fef9c3','#4338ca'] },
+    phoenix:  { name: '불사조 핀셋',   short: '불사조',   icon: '🔥', pickR: 26, pullMult: 0.66, offsetY: -36, isScissor: false, skin: 'phoenix',  minPts: 85000,  stroke: '#ea580c', pal: ['#991b1b','#fbbf24','#7c2d12','#fde68a','#fffbeb','#dc2626'] },
+    cosmic:   { name: '우주신 핀셋',   short: '우주신',   icon: '👑', pickR: 26, pullMult: 0.64, offsetY: -36, isScissor: false, skin: 'cosmic',   minPts: 100000, stroke: '#8b5cf6', pal: ['#4c1d95','#fde047','#1e1b4b','#f5d0fe','#ffffff','#7c3aed'] }
+  };
+  function buildToolTray() {
+    if (!toolTray) return;
+    toolTray.innerHTML = '';
+    Object.keys(TOOLS).forEach(key => {
+      const t = TOOLS[key];
+      const btn = document.createElement('button');
+      btn.className = 'tool-btn';
+      btn.dataset.tool = key;
+      if (key === 'finger') {
+        btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11V6a2 2 0 1 1 4 0v5"/><path d="M13 9a2 2 0 1 1 4 0v6a5 5 0 0 1-5 5h-2a5 5 0 0 1-4.2-2.3l-2.3-3.6a1.7 1.7 0 0 1 2.7-2L9 14"/></svg><span class="t-name">손가락</span>`;
+      } else {
+        btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="${t.stroke}" stroke-width="2.2" stroke-linecap="round"><path d="M4 18 L18 5"/><path d="M7 21 L20 7"/><path d="M18 5 L20 7"/></svg><span class="t-name"></span>`;
+      }
+      btn.addEventListener('click', () => {
+        if (getMaxBest() < t.minPts) return;
+        currentTool = key; lsSet('pluck_tool', currentTool);
+        tweezerSkin = t.skin;
+        grabbed = null; grabType = null; cursor.pinched = false;
+        refreshUI(); playGrabSound(false); vibe(8);
+      });
+      toolTray.appendChild(btn);
+    });
+    toolButtons = Array.from(toolTray.querySelectorAll('.tool-btn'));
+  }
+  buildToolTray();
+  if (!TOOLS[currentTool]) currentTool = 'finger';
+  function activeArea() { return 'back'; }
+
+  let mode = 'chill', playing = false, score = 0, combo = 0, comboTimer = 0, blackStreak = 0, timeLeft = 60, elapsedTime = 0, baseBlackCount = 0, blackStage = 0, lastFinalSec = -1;
+  let shakeTime = 0, redFlash = 0, lastStretchStep = 0;
+
+  function updateScoreHUD(isNegative) {
+    const a = activeArea();
+    const curBest = readBest(difficulty, a, mode);
+    scoreVal.textContent = score;
+    bestVal.textContent = curBest;
+    curLabel.textContent = mode === 'time' ? '이번' : '점수';
+    scoreVal.classList.remove('bump', 'neg');
+    void scoreVal.offsetWidth;
+    scoreVal.classList.add(isNegative ? 'neg' : 'bump');
+    setTimeout(() => scoreVal.classList.remove('bump', 'neg'), 220);
+  }
+
+  function applyScoreDelta(delta) {
+    const a = activeArea();
+    score = score + delta;
+    const prevBest = readBest(difficulty, a, mode);
+    if (score > prevBest) {
+      writeBest(difficulty, a, mode, score);
+      // Auto-register new personal best in Hall of Fame if nickname is already set!
+      const lockedNick = ssGet('pluck_nick', '');
+      if (mode === 'chill' && lockedNick) {
+        saveHofEntry('hard_back_chill', lockedNick, score);
+      }
+    }
+    updateScoreHUD(delta < 0);
+  }
+
+  function renderScoreboard(hofId) {
+    if (hofId) currentHofKey = hofId;
+    hofTabs.forEach(t => t.classList.toggle('active', t.dataset.hof === currentHofKey));
+    syncNickLockUI();
+    const list = readHof(currentHofKey);
+    sbBody.innerHTML = '';
+    if (list.length === 0) {
+      const tr = document.createElement('tr');
+      const td = document.createElement('td');
+      td.colSpan = 3;
+      td.className = 'sb-empty';
+      td.textContent = '아직 등록된 기록이 없어요! 첫 번째 1등이 되어 보세요 ✨';
+      tr.appendChild(td);
+      sbBody.appendChild(tr);
+      return;
+    }
+    list.slice(0, 10).forEach((entry, idx) => {
+      const rank = idx + 1;
+      const tr = document.createElement('tr');
+      if (rank === 1) tr.className = 'r1';
+      else if (rank === 2) tr.className = 'r2';
+      else if (rank === 3) tr.className = 'r3';
+
+      const tdRank = document.createElement('td');
+      tdRank.className = 'rank-col';
+      tdRank.textContent = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : String(rank);
+
+      const tdNick = document.createElement('td');
+      tdNick.className = 'nick-col';
+      tdNick.textContent = entry.name; // Always textContent for safety in shared mini-apps!
+
+      const tdScore = document.createElement('td');
+      tdScore.className = 'num';
+      tdScore.textContent = `${entry.score}점`;
+
+      tr.append(tdRank, tdNick, tdScore);
+      sbBody.appendChild(tr);
+    });
+  }
+
+  // === 100 COLLECTIBLE RARE HAIRS (1.0% down to 0.001%, r01~r50 kept intact!) ===
+  const RARE_CATALOG = [
+    // Rare (30종, 1.0% ~ 0.4%, +4점)
+    { id:'r01', name:'민트 새치', prob:1.0, tier:'rare', pts:4, color:'#6de0b8' },
+    { id:'r02', name:'레몬빛 새치', prob:0.95, tier:'rare', pts:4, color:'#ffe96b' },
+    { id:'r03', name:'복숭아 새치', prob:0.9, tier:'rare', pts:4, color:'#ffb59c' },
+    { id:'r04', name:'라벤더 새치', prob:0.86, tier:'rare', pts:4, color:'#cbb2ff' },
+    { id:'r05', name:'하늘 구름 새치', prob:0.82, tier:'rare', pts:4, color:'#9be0ff' },
+    { id:'r06', name:'크림 우유 새치', prob:0.78, tier:'rare', pts:4, color:'#fff6dc' },
+    { id:'r07', name:'연두 새싹 새치', prob:0.74, tier:'rare', pts:4, color:'#a9ea84' },
+    { id:'r08', name:'딸기 우유 새치', prob:0.7, tier:'rare', pts:4, color:'#ffb6d2' },
+    { id:'r09', name:'은하수 안개 새치', prob:0.66, tier:'rare', pts:4, color:'#d0d8e8' },
+    { id:'r10', name:'바닐라빈 새치', prob:0.62, tier:'rare', pts:4, color:'#f5e3b8' },
+    { id:'r11', name:'살구 젤리 새치', prob:0.59, tier:'rare', pts:4, color:'#ffca99' },
+    { id:'r12', name:'청포도 새치', prob:0.56, tier:'rare', pts:4, color:'#c9ef78' },
+    { id:'r13', name:'베이비 블루 새치', prob:0.54, tier:'rare', pts:4, color:'#8ec5fc' },
+    { id:'r14', name:'진주 광택 새치', prob:0.52, tier:'rare', pts:4, color:'#f0f4ff' },
+    { id:'r15', name:'눈꽃 결정 새치', prob:0.5, tier:'rare', pts:4, color:'#e3f9ff' },
+    { id:'r51', name:'솜사탕 새치', prob:0.5, tier:'rare', pts:4, color:'#ffd6e7' },
+    { id:'r52', name:'소다 캔디 새치', prob:0.49, tier:'rare', pts:4, color:'#7ce8ff' },
+    { id:'r53', name:'바나나 우유 새치', prob:0.48, tier:'rare', pts:4, color:'#fff2a6' },
+    { id:'r54', name:'메론빵 새치', prob:0.47, tier:'rare', pts:4, color:'#b8f09c' },
+    { id:'r55', name:'밀크티 새치', prob:0.46, tier:'rare', pts:4, color:'#e2c2a2' },
+    { id:'r56', name:'라일락 향기 새치', prob:0.45, tier:'rare', pts:4, color:'#d9b8ff' },
+    { id:'r57', name:'자몽 셔벗 새치', prob:0.44, tier:'rare', pts:4, color:'#ff9e8a' },
+    { id:'r58', name:'아보카도 새치', prob:0.43, tier:'rare', pts:4, color:'#9fd47a' },
+    { id:'r59', name:'연어 스시 새치', prob:0.42, tier:'rare', pts:4, color:'#ffad96' },
+    { id:'r60', name:'카라멜 팝콘 새치', prob:0.42, tier:'rare', pts:4, color:'#f0b86e' },
+    { id:'r61', name:'구슬 아이스크림 새치', prob:0.41, tier:'rare', pts:4, color:'#a8e6ff' },
+    { id:'r62', name:'꿀버터 새치', prob:0.41, tier:'rare', pts:4, color:'#ffd97d' },
+    { id:'r63', name:'요거트 볼 새치', prob:0.41, tier:'rare', pts:4, color:'#faf4eb' },
+    { id:'r64', name:'블루베리 머핀 새치', prob:0.4, tier:'rare', pts:4, color:'#9ab3f5' },
+    { id:'r65', name:'샤인머스캣 새치', prob:0.4, tier:'rare', pts:4, color:'#c4f582' },
+    // Epic (30종, 0.4% ~ 0.085%, +6점)
+    { id:'r16', name:'코랄 산호 새치', prob:0.4, tier:'epic', pts:6, color:'#ff7f73' },
+    { id:'r17', name:'자수정 새치', prob:0.36, tier:'epic', pts:6, color:'#a864ff' },
+    { id:'r18', name:'터키석 새치', prob:0.33, tier:'epic', pts:6, color:'#36d1dc' },
+    { id:'r19', name:'로즈쿼츠 새치', prob:0.3, tier:'epic', pts:6, color:'#f497b6' },
+    { id:'r20', name:'호박빛 새치', prob:0.27, tier:'epic', pts:6, color:'#ffa93a' },
+    { id:'r21', name:'에메랄드 이슬 새치', prob:0.24, tier:'epic', pts:6, color:'#38d996' },
+    { id:'r22', name:'사파이어 물결 새치', prob:0.21, tier:'epic', pts:6, color:'#4b8bff' },
+    { id:'r23', name:'마카롱 피스타치오 새치', prob:0.19, tier:'epic', pts:6, color:'#8ae08a' },
+    { id:'r24', name:'체리블라썸 새치', prob:0.17, tier:'epic', pts:6, color:'#ff8fb8' },
+    { id:'r25', name:'오팔 빛 새치', prob:0.15, tier:'epic', pts:6, color:'#9fffe0' },
+    { id:'r26', name:'달빛 유리 새치', prob:0.14, tier:'epic', pts:6, color:'#d8ecff' },
+    { id:'r27', name:'석양 구름 새치', prob:0.13, tier:'epic', pts:6, color:'#ff9966' },
+    { id:'r28', name:'샴페인 거품 새치', prob:0.12, tier:'epic', pts:6, color:'#ffe6aa' },
+    { id:'r29', name:'네온 라임 새치', prob:0.11, tier:'epic', pts:6, color:'#b8ff3c' },
+    { id:'r30', name:'아이스 민트 새치', prob:0.1, tier:'epic', pts:6, color:'#6ef7ff' },
+    { id:'r66', name:'크랜베리 젤리 새치', prob:0.18, tier:'epic', pts:6, color:'#e85d75' },
+    { id:'r67', name:'은하 청록 새치', prob:0.17, tier:'epic', pts:6, color:'#2ec4b6' },
+    { id:'r68', name:'말차 크림 새치', prob:0.16, tier:'epic', pts:6, color:'#6fb96f' },
+    { id:'r69', name:'라즈베리 소다 새치', prob:0.15, tier:'epic', pts:6, color:'#ff5c8a' },
+    { id:'r70', name:'코발트 불꽃 새치', prob:0.14, tier:'epic', pts:6, color:'#3a86ff' },
+    { id:'r71', name:'골든키위 새치', prob:0.13, tier:'epic', pts:6, color:'#d9cf45' },
+    { id:'r72', name:'트와일라잇 새치', prob:0.12, tier:'epic', pts:6, color:'#7b61ff' },
+    { id:'r73', name:'유리구슬 새치', prob:0.12, tier:'epic', pts:6, color:'#a3e7fc' },
+    { id:'r74', name:'자두빛 새치', prob:0.11, tier:'epic', pts:6, color:'#b54a8c' },
+    { id:'r75', name:'파인애플 링 새치', prob:0.11, tier:'epic', pts:6, color:'#ffe047' },
+    { id:'r76', name:'민트초코 새치', prob:0.1, tier:'epic', pts:6, color:'#5ae0b2' },
+    { id:'r77', name:'오렌지 젤라또 새치', prob:0.1, tier:'epic', pts:6, color:'#ff8c42' },
+    { id:'r78', name:'블루 라군 새치', prob:0.095, tier:'epic', pts:6, color:'#00b4d8' },
+    { id:'r79', name:'피치 아이스티 새치', prob:0.09, tier:'epic', pts:6, color:'#ffb085' },
+    { id:'r80', name:'은방울꽃 새치', prob:0.085, tier:'epic', pts:6, color:'#eef5e6' },
+    // Legend (20종, 0.08% ~ 0.02%, +10점)
+    { id:'r31', name:'불사조 깃털 새치', prob:0.08, tier:'legend', pts:10, color:'#ff5e3a' },
+    { id:'r32', name:'백금 왕관 새치', prob:0.07, tier:'legend', pts:10, color:'#eef2f7' },
+    { id:'r33', name:'유니콘 갈기 새치', prob:0.06, tier:'legend', pts:10, color:'#ff85f7' },
+    { id:'r34', name:'황제 비단 새치', prob:0.05, tier:'legend', pts:10, color:'#ffcc00' },
+    { id:'r35', name:'오로라 커튼 새치', prob:0.045, tier:'legend', pts:10, color:'#4affd8' },
+    { id:'r36', name:'용의 수염 새치', prob:0.04, tier:'legend', pts:10, color:'#ff9100' },
+    { id:'r37', name:'별똥별 꼬리 새치', prob:0.035, tier:'legend', pts:10, color:'#fff07c' },
+    { id:'r38', name:'빙하 결정 새치', prob:0.03, tier:'legend', pts:10, color:'#70e1ff' },
+    { id:'r39', name:'붉은 루비 새치', prob:0.025, tier:'legend', pts:10, color:'#ff2e63' },
+    { id:'r40', name:'신비한 번개 새치', prob:0.02, tier:'legend', pts:10, color:'#ffee58' },
+    { id:'r81', name:'백호의 털 새치', prob:0.075, tier:'legend', pts:10, color:'#f5f7fa' },
+    { id:'r82', name:'금붕어 지느러미 새치', prob:0.065, tier:'legend', pts:10, color:'#ff7f50' },
+    { id:'r83', name:'공작새 깃털 새치', prob:0.055, tier:'legend', pts:10, color:'#00c49a' },
+    { id:'r84', name:'황금 나비 새치', prob:0.048, tier:'legend', pts:10, color:'#ffd166' },
+    { id:'r85', name:'성운의 끈 새치', prob:0.042, tier:'legend', pts:10, color:'#a682ff' },
+    { id:'r86', name:'화산 불꽃 새치', prob:0.038, tier:'legend', pts:10, color:'#ff4500' },
+    { id:'r87', name:'신전 기둥 새치', prob:0.032, tier:'legend', pts:10, color:'#f0e6d2' },
+    { id:'r88', name:'바다의 여왕 새치', prob:0.028, tier:'legend', pts:10, color:'#29b6f6' },
+    { id:'r89', name:'사막의 신기루 새치', prob:0.024, tier:'legend', pts:10, color:'#f7b267' },
+    { id:'r90', name:'초승달 빛 새치', prob:0.02, tier:'legend', pts:10, color:'#fff6b3' },
+    // Mythic (12종, 0.015% ~ 0.005%, +15점)
+    { id:'r41', name:'천사의 빛줄기 새치', prob:0.015, tier:'mythic', pts:15, color:'#fffbd1' },
+    { id:'r42', name:'심해 발광 새치', prob:0.012, tier:'mythic', pts:15, color:'#00f5ff' },
+    { id:'r43', name:'무지개 프리즘 새치', prob:0.01, tier:'mythic', pts:15, color:'#ff69b4' },
+    { id:'r44', name:'태양의 코로나 새치', prob:0.008, tier:'mythic', pts:15, color:'#ff7b00' },
+    { id:'r45', name:'시간의 모래 새치', prob:0.006, tier:'mythic', pts:15, color:'#f2d18d' },
+    { id:'r46', name:'크리스탈 하트 새치', prob:0.005, tier:'mythic', pts:15, color:'#ff85c0' },
+    { id:'r91', name:'요정의 날개 새치', prob:0.014, tier:'mythic', pts:15, color:'#b8ffef' },
+    { id:'r92', name:'혜성의 꼬리 새치', prob:0.011, tier:'mythic', pts:15, color:'#7fe7ff' },
+    { id:'r93', name:'붉은 달빛 새치', prob:0.009, tier:'mythic', pts:15, color:'#ff5c77' },
+    { id:'r94', name:'에테르 결정 새치', prob:0.007, tier:'mythic', pts:15, color:'#b388ff' },
+    { id:'r95', name:'금성 샛별 새치', prob:0.006, tier:'mythic', pts:15, color:'#ffe299' },
+    { id:'r96', name:'환상의 진주 새치', prob:0.005, tier:'mythic', pts:15, color:'#f8e8ff' },
+    // Ultra (8종, 0.003% ~ 0.001%, +25점)
+    { id:'r47', name:'빅뱅의 불꽃 새치', prob:0.003, tier:'ultra', pts:25, color:'#ff4d94' },
+    { id:'r48', name:'은하 제국 새치', prob:0.002, tier:'ultra', pts:25, color:'#8c52ff' },
+    { id:'r49', name:'다이아몬드 별빛 새치', prob:0.0015, tier:'ultra', pts:25, color:'#b8f4ff' },
+    { id:'r50', name:'우주의 끝 새치', prob:0.001, tier:'ultra', pts:25, color:'#00ffd5' },
+    { id:'r97', name:'블랙홀의 고리 새치', prob:0.003, tier:'ultra', pts:25, color:'#a16eff' },
+    { id:'r98', name:'초신성 폭발 새치', prob:0.002, tier:'ultra', pts:25, color:'#ff9e3d' },
+    { id:'r99', name:'시공간의 틈 새치', prob:0.0015, tier:'ultra', pts:25, color:'#38f2ff' },
+    { id:'r100', name:'절대신의 한 올 새치', prob:0.001, tier:'ultra', pts:25, color:'#fff4a3' }
+  ];
+  const TIER_LABEL = { rare:'레어', epic:'에픽', legend:'전설', mythic:'신화', ultra:'초월' };
+  const DEX_TITLES = [
+    { count: 10, name: '새치 입문 전문가' },
+    { count: 20, name: '핀셋 감별 전문가' },
+    { count: 30, name: '모근 탐색 전문가' },
+    { count: 40, name: '희귀새치 수집 전문가' },
+    { count: 50, name: '두피 도감 전문가' },
+    { count: 60, name: '새치 감정 전문가' },
+    { count: 70, name: '황금눈 선별 전문가' },
+    { count: 80, name: '전설 추적 전문가' },
+    { count: 90, name: '신화 도감 전문가' },
+    { count: 100, name: '우주 최강 새치 전문가' }
+  ];
+  function getDexTitleInfo(found) {
+    let current = null;
+    let next = null;
+    for (const t of DEX_TITLES) {
+      if (found >= t.count) current = t;
+      else if (!next) next = t;
+    }
+    return { current, next };
+  }
+
+  function loadDex() {
+    try { return JSON.parse(lsGet('pluck_dex_v1', '{}') || '{}') || {}; } catch (_) { return {}; }
+  }
+  function saveDex(obj) {
+    try { lsSet('pluck_dex_v1', JSON.stringify(obj)); } catch (_) {}
+  }
+  function recordRareCatch(rare) {
+    const dex = loadDex();
+    const isNew = !dex[rare.id];
+    dex[rare.id] = (dex[rare.id] || 0) + 1;
+    saveDex(dex);
+    return isNew;
+  }
+  function countDexFound() {
+    const dex = loadDex();
+    return RARE_CATALOG.filter(r => (dex[r.id] || 0) > 0).length;
+  }
+  function rollRareHair() {
+    let roll = Math.random() * 100;
+    for (const item of RARE_CATALOG) {
+      roll -= item.prob;
+      if (roll < 0) return item;
+    }
+    return null;
+  }
+  function renderDex() {
+    const dex = loadDex();
+    const found = countDexFound();
+    const { current, next } = getDexTitleInfo(found);
+    dexSummary.textContent = `수집: ${found} / ${RARE_CATALOG.length} (확률 1% ~ 0.001%)`;
+    dexTitleCur.textContent = current ? `🏅 칭호: ${current.name}` : '🏅 아직 칭호가 없어요';
+    if (next) {
+      const rem = next.count - found;
+      const base = current ? current.count : 0;
+      const pct = Math.min(100, Math.round(((found - base) / (next.count - base)) * 100));
+      dexTitleNext.textContent = `다음: ${next.count}종 '${next.name}' (${rem}종 남음)`;
+      dexTitleFill.style.width = `${pct}%`;
+    } else {
+      dexTitleNext.textContent = '100종 전설 도감 완성! 모든 칭호 획득 🎉';
+      dexTitleFill.style.width = '100%';
+    }
+    dexTitleList.innerHTML = '';
+    DEX_TITLES.forEach(t => {
+      const ch = document.createElement('span');
+      ch.className = `dex-tchip${found >= t.count ? ' earned' : ''}`;
+      ch.textContent = `${t.count}종 ${found >= t.count ? t.name : '???'}`;
+      dexTitleList.appendChild(ch);
+    });
+    dexGrid.innerHTML = '';
+    RARE_CATALOG.forEach(item => {
+      const cnt = dex[item.id] || 0;
+      const card = document.createElement('div');
+      card.className = `dex-card t-${item.tier}${cnt > 0 ? '' : ' locked'}`;
+      const top = document.createElement('div');
+      top.className = 'dex-top';
+      const sw = document.createElement('span');
+      sw.className = 'dex-swatch';
+      sw.style.background = cnt > 0 ? item.color : '#8b7d72';
+      const rt = document.createElement('span');
+      rt.className = 'dex-rate';
+      rt.textContent = `${TIER_LABEL[item.tier]} · ${item.prob}%`;
+      top.appendChild(sw); top.appendChild(rt);
+      const nm = document.createElement('div');
+      nm.className = 'dex-name';
+      nm.textContent = cnt > 0 ? item.name : '???';
+      const meta = document.createElement('div');
+      meta.className = 'dex-meta';
+      const sp1 = document.createElement('span');
+      sp1.textContent = `+${item.pts}점`;
+      const sp2 = document.createElement('span');
+      sp2.textContent = cnt > 0 ? `${cnt}회 수집` : '미발견';
+      meta.appendChild(sp1); meta.appendChild(sp2);
+      card.appendChild(top); card.appendChild(nm); card.appendChild(meta);
+      dexGrid.appendChild(card);
+    });
+  }
+
+  function renderToolDex() {
+    if (!toolDexGrid) return;
+    const keys = Object.keys(TOOLS);
+    const maxBest = getMaxBest();
+    let unlocked = 0;
+    toolDexGrid.innerHTML = '';
+    keys.forEach(key => {
+      const t = TOOLS[key];
+      const ok = maxBest >= t.minPts;
+      const isPublic = t.minPts <= 1000;
+      const isEquipped = (currentTool === key);
+      if (ok) unlocked++;
+
+      const card = document.createElement('div');
+      card.className = 'dex-card ' + (ok ? 'found' : 'locked');
+      if (ok && key !== 'finger') {
+        card.style.borderColor = t.stroke;
+        card.style.cursor = 'pointer';
+      } else if (ok) {
+        card.style.cursor = 'pointer';
+      }
+      if (isEquipped) {
+        card.style.boxShadow = `0 0 0 2px ${key === 'finger' ? '#2b1d17' : t.stroke}`;
+      }
+
+      const iconSvg = key === 'finger'
+        ? `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="${ok ? '#2b1d17' : '#a79b90'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11V6a2 2 0 1 1 4 0v5"/><path d="M13 9a2 2 0 1 1 4 0v6a5 5 0 0 1-5 5h-2a5 5 0 0 1-4.2-2.3l-2.3-3.6a1.7 1.7 0 0 1 2.7-2L9 14"/></svg>`
+        : `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="${(ok || isPublic) ? t.stroke : '#a79b90'}" stroke-width="2.3" stroke-linecap="round"><path d="M4 18 L18 5"/><path d="M7 21 L20 7"/><path d="M18 5 L20 7"/></svg>`;
+
+      if (ok) {
+        const speedPct = Math.round((1 - t.pullMult) * 100);
+        const speedTxt = key === 'finger' ? '기본 손가락' : speedPct >= 0 ? `속도 +${speedPct}%` : `기본`;
+        card.innerHTML = `
+          <div style="display:flex;align-items:center;gap:6px;margin-bottom:3px;">${iconSvg}<span style="font-weight:800;font-size:12px;">${t.icon ? t.icon + ' ' : ''}${t.name}</span></div>
+          <div style="font-size:11px;color:var(--ink-soft);">${t.minPts.toLocaleString()}점 · ${speedTxt}${isEquipped ? ' · 장착중' : ''}</div>
+        `;
+        card.addEventListener('click', () => {
+          currentTool = key; lsSet('pluck_tool', currentTool);
+          tweezerSkin = t.skin;
+          refreshUI();
+          renderToolDex();
+          playGrabSound(false); vibe(8);
+        });
+      } else if (isPublic) {
+        card.innerHTML = `
+          <div style="display:flex;align-items:center;gap:6px;margin-bottom:3px;">${iconSvg}<span style="font-weight:800;font-size:12px;">🔒 ${t.name}</span></div>
+          <div style="font-size:11px;color:var(--ink-soft);">${t.minPts.toLocaleString()}점 달성 시 해금</div>
+        `;
+      } else {
+        card.innerHTML = `
+          <div style="display:flex;align-items:center;gap:6px;margin-bottom:3px;">${iconSvg}<span style="font-weight:800;font-size:12px;color:#8a7f74;">🔒 ???</span></div>
+          <div style="font-size:11px;color:#a0958a;">비밀 핀셋</div>
+        `;
+      }
+      toolDexGrid.appendChild(card);
+    });
+    if (toolDexSummary) {
+      toolDexSummary.textContent = `해금: ${unlocked} / ${keys.length}종 · 내 최고점 ${maxBest.toLocaleString()}점 (누르면 장착!)`;
+    }
+  }
+
+  function refreshUI() {
+    const curA = activeArea();
+    toolButtons.forEach(b => b.classList.toggle('active', b.dataset.tool === currentTool));
+    pinchZone.classList.toggle('show', playing);
+    floatStatus.classList.add('hard-layout');
+    pinchText.textContent = TOOLS[currentTool].isScissor ? '싹둑!' : '집기';
+    pinchSub.textContent = TOOLS[currentTool].isScissor ? '톡 누르세요' : '누른 채 당기기!';
+    hintChip.textContent = mode === 'time'
+      ? `1분 도전 · 황금·특이 10초 제한 · 특이 +3초 · 쌍둥이 +5초!`
+      : `무한 모드 · 총 24종 도구 수집! 옆으로 밀어 골라 보세요`;
+
+    menuBackBest.textContent = `${readBest('hard', 'back', 'chill')}점`;
+    menuTimeBest.textContent = `${readBest('hard', 'back', 'time')}점`;
+    const dexFound = countDexFound();
+    const dexTitle = getDexTitleInfo(dexFound).current;
+    menuDexBtn.textContent = dexTitle
+      ? `📖 새치 도감 (${dexFound}/100) · ${dexTitle.name}`
+      : `📖 새치 도감 (${dexFound}/100)`;
+    // Onboarding flow: first-time player starts with 30s challenge; after completing 1 round, infinite mode unlocks!
+    const unlockedInfinite = ssGet('pluck_played_30s', '') === '1';
+    menuBackBtn.style.display = unlockedInfinite ? 'flex' : 'none';
+    menuTimeBtn.className = unlockedInfinite ? 'secondary-btn' : 'hard-btn';
+    menuTimeBtn.textContent = unlockedInfinite ? '⏱️ 1분 도전' : '⏱️ 1분 도전 시작!';
+    const toolKeys = Object.keys(TOOLS);
+    const maxBest = getMaxBest();
+    const unlockedToolsCount = toolKeys.filter(k => maxBest >= TOOLS[k].minPts).length;
+    if (menuToolDexBtn) menuToolDexBtn.innerHTML = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" style="vertical-align:middle;flex-shrink:0;"><path d="M4 18 L18 5"/><path d="M7 21 L20 7"/><path d="M18 5 L20 7"/></svg><span>핀셋 도감 (${unlockedToolsCount}/${toolKeys.length})</span>`;
+    if (maxBest < TOOLS[currentTool].minPts) currentTool = 'finger';
+    tweezerSkin = TOOLS[currentTool].skin;
+    toolButtons.forEach(b => {
+      const key = b.dataset.tool, t = TOOLS[key];
+      const ok = maxBest >= t.minPts;
+      b.disabled = !ok;
+      b.style.opacity = ok ? '1' : '0.45';
+      const label = b.querySelector('.t-name');
+      const svg = b.querySelector('svg');
+      const isPublic = (t.minPts <= 1000);
+      if (svg && key !== 'finger') {
+        svg.setAttribute('stroke', (ok || isPublic) ? t.stroke : '#a79b90');
+      }
+      if (label && key !== 'finger') {
+        if (ok) {
+          label.textContent = `${t.icon ? t.icon + ' ' : ''}${t.name}`;
+        } else if (isPublic) {
+          label.textContent = `🔒 ${t.short} ${t.minPts.toLocaleString()}`;
+        } else {
+          label.textContent = `🔒 ???`;
+        }
+      }
+      b.classList.toggle('active', key === currentTool);
+    });
+    feverBanner.classList.toggle('show', playing && feverLeft > 0);
+    scoreVal.textContent = score;
+    bestVal.textContent = readBest('hard', curA, mode);
+    curLabel.textContent = mode === 'time' ? '이번' : '점수';
+    soundIconOn.style.display = soundOn ? 'block' : 'none';
+    soundIconOff.style.display = soundOn ? 'none' : 'block';
+  }
+
+  function clearCountdown() {
+    for (const id of countdownTimers) clearTimeout(id);
+    countdownTimers = [];
+    countdownOverlay.classList.add('hidden');
+  }
+  function playCountBeep(freq, dur) {
+    const ac = ensureAudio(); if (!ac) return;
+    const now = ac.currentTime, osc = ac.createOscillator(), gain = ac.createGain();
+    osc.type = 'triangle'; osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(0.14, now); gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    osc.connect(gain); gain.connect(ac.destination); osc.start(now); osc.stop(now + dur + 0.02);
+  }
+  function showCountdownStep(txt, isGo, freq, dur) {
+    countdownText.classList.remove('go');
+    if (isGo) countdownText.classList.add('go');
+    countdownText.textContent = txt;
+    countdownText.style.animation = 'none';
+    void countdownText.offsetWidth;
+    countdownText.style.animation = 'popCount 0.68s cubic-bezier(0.22, 1, 0.36, 1) forwards';
+    playCountBeep(freq, dur);
+  }
+
+  function goMainMenu() {
+    clearCountdown();
+    playing = false;
+    feverLeft = 0; feverBanner.classList.remove('show');
+    grabbed = null; grabType = null; cursor.pinched = false; easyDown = false; dragPointerId = null;
+    zoomOn = false; zoomBtn.classList.remove('active'); zoomPlusV.style.display = 'block'; zoomLabel.textContent = '확대';
+    minimapBox.classList.remove('show');
+    targetCamX = W * 0.5; targetCamY = H * 0.5;
+    pinchZone.classList.remove('show');
+    timerPill.style.display = 'none';
+    boardOverlay.classList.add('hidden');
+    dexOverlay.classList.add('hidden');
+    toolDexOverlay.classList.add('hidden');
+    shareOverlay.classList.add('hidden');
+    resultOverlay.classList.add('hidden');
+    failOverlay.classList.add('hidden');
+    startOverlay.classList.remove('hidden');
+    refreshUI();
+  }
+
+  // Audio
+  let audioCtx = null;
+  function ensureAudio() {
+    if (!soundOn) return null;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (!audioCtx) { try { audioCtx = new AC(); } catch { return null; } }
+    if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    return audioCtx;
+  }
+  function playGrabSound(isBlack) {
+    const ac = ensureAudio(); if (!ac) return;
+    const now = ac.currentTime, osc = ac.createOscillator(), gain = ac.createGain();
+    osc.type = isBlack ? 'sine' : 'triangle';
+    osc.frequency.setValueAtTime(currentTool === 'finger' ? 185 : isBlack ? 540 : 1220, now);
+    osc.frequency.exponentialRampToValueAtTime(isBlack ? 320 : 620, now + 0.036);
+    gain.gain.setValueAtTime(0.09, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+    osc.connect(gain); gain.connect(ac.destination); osc.start(now); osc.stop(now + 0.055);
+  }
+  function playSkinStretchSound(p) {
+    const ac = ensureAudio(); if (!ac) return;
+    const now = ac.currentTime, osc = ac.createOscillator(), gain = ac.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(140 + p * 180, now); osc.frequency.exponentialRampToValueAtTime(190 + p * 210, now + 0.045);
+    gain.gain.setValueAtTime(0.045 + p * 0.03, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+    osc.connect(gain); gain.connect(ac.destination); osc.start(now); osc.stop(now + 0.06);
+  }
+  function playSnipSound() {
+    const ac = ensureAudio(); if (!ac) return;
+    const now = ac.currentTime;
+    [0, 0.055].forEach((off, i) => {
+      const osc = ac.createOscillator(), gain = ac.createGain();
+      osc.type = 'triangle'; osc.frequency.setValueAtTime(i === 0 ? 1850 : 2450, now + off);
+      osc.frequency.exponentialRampToValueAtTime(i === 0 ? 600 : 900, now + off + 0.04);
+      gain.gain.setValueAtTime(0.14, now + off); gain.gain.exponentialRampToValueAtTime(0.001, now + off + 0.05);
+      osc.connect(gain); gain.connect(ac.destination); osc.start(now + off); osc.stop(now + off + 0.055);
+    });
+  }
+  function playPopSound(kind, combo) {
+    const ac = ensureAudio(); if (!ac) return;
+    const now = ac.currentTime;
+    // Musical pentatonic pitch ladder so consecutive combos climb joyfully!
+    const scale = [1, 1.122, 1.26, 1.498, 1.682, 2, 2.245, 2.52, 2.997, 3.364, 4];
+    const step = Math.max(0, Math.min(combo - 1, scale.length - 1));
+    const mult = scale[step];
+    const isBig = kind === 'gold' || kind === 'rare' || kind === 'twin';
+
+    // 1) Deep juicy root-pop thump ("ppok!")
+    const oSub = ac.createOscillator(), gSub = ac.createGain();
+    oSub.type = 'sine';
+    oSub.frequency.setValueAtTime(kind === 'twin' ? 115 : kind === 'rare' ? 150 : kind === 'short' ? 175 : 140, now);
+    oSub.frequency.exponentialRampToValueAtTime(isBig ? 580 : 460 + Math.min(combo, 10) * 18, now + 0.052);
+    oSub.frequency.exponentialRampToValueAtTime(kind === 'twin' ? 78 : 92, now + 0.145);
+    gSub.gain.setValueAtTime(0.001, now);
+    gSub.gain.linearRampToValueAtTime(kind === 'twin' || kind === 'rare' ? 0.30 : 0.25, now + 0.011);
+    gSub.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+    oSub.connect(gSub); gSub.connect(ac.destination); oSub.start(now); oSub.stop(now + 0.18);
+
+    // 2) Combo-climbing melodic snap ("ppok -> kkwoik -> tting!")
+    const osc = ac.createOscillator(), gain = ac.createGain();
+    osc.type = isBig ? 'triangle' : 'sine';
+    const base = kind === 'rare' ? 392 : kind === 'twin' ? 330 : kind === 'gold' ? 370 : kind === 'short' ? 310 : 262;
+    const fStart = Math.min(base * mult * 0.72, 1200);
+    const fPeak = Math.min(base * mult * 1.95, 2800);
+    osc.frequency.setValueAtTime(fStart, now);
+    osc.frequency.exponentialRampToValueAtTime(fPeak, now + 0.068);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(Math.min(0.16 + combo * 0.006, 0.22), now + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.155);
+    osc.connect(gain); gain.connect(ac.destination); osc.start(now); osc.stop(now + 0.17);
+
+    // 3) Special chimes for Gold / Twin / Rare
+    if (kind === 'gold') {
+      [880, 1318].forEach((f, i) => {
+        const o2 = ac.createOscillator(), g2 = ac.createGain();
+        o2.type = 'sine'; o2.frequency.setValueAtTime(f, now + 0.035 + i * 0.045);
+        g2.gain.setValueAtTime(0.001, now + 0.035 + i * 0.045);
+        g2.gain.linearRampToValueAtTime(0.11, now + 0.045 + i * 0.045);
+        g2.gain.exponentialRampToValueAtTime(0.001, now + 0.24 + i * 0.045);
+        o2.connect(g2); g2.connect(ac.destination); o2.start(now + 0.035 + i * 0.045); o2.stop(now + 0.26 + i * 0.045);
+      });
+    } else if (kind === 'rare') {
+      [784, 1046, 1318, 1568, 2093].forEach((f, i) => {
+        const o2 = ac.createOscillator(), g2 = ac.createGain();
+        o2.type = 'triangle'; o2.frequency.setValueAtTime(f, now + 0.025 + i * 0.042);
+        g2.gain.setValueAtTime(0.001, now + 0.025 + i * 0.042);
+        g2.gain.linearRampToValueAtTime(0.12, now + 0.038 + i * 0.042);
+        g2.gain.exponentialRampToValueAtTime(0.001, now + 0.28 + i * 0.042);
+        o2.connect(g2); g2.connect(ac.destination); o2.start(now + 0.025 + i * 0.042); o2.stop(now + 0.30 + i * 0.042);
+      });
+    } else if (combo >= 5) {
+      // Bright harmonic ping at 5+ combo!
+      const oC = ac.createOscillator(), gC = ac.createGain();
+      oC.type = 'sine'; oC.frequency.setValueAtTime(Math.min(523 * mult, 2600), now + 0.028);
+      gC.gain.setValueAtTime(0.08, now + 0.028); gC.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+      oC.connect(gC); gC.connect(ac.destination); oC.start(now + 0.028); oC.stop(now + 0.20);
+    }
+
+    // 4) Crisp filtered noise-burst ASMR layer for tactile follicle snap realism
+    try {
+      const bufSize = Math.floor(ac.sampleRate * 0.05);
+      const buf = ac.createBuffer(1, bufSize, ac.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufSize, 1.3);
+      const src = ac.createBufferSource(); src.buffer = buf;
+      const flt = ac.createBiquadFilter(); flt.type = 'bandpass';
+      flt.frequency.value = Math.min((isBig ? 2350 : 1750) + combo * 90, 3600);
+      flt.Q.value = 1.9;
+      const gn = ac.createGain();
+      gn.gain.setValueAtTime(isBig ? 0.28 : 0.24, now);
+      gn.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+      src.connect(flt); flt.connect(gn); gn.connect(ac.destination); src.start(now);
+    } catch {}
+  }
+  function playFailSound() {
+    const ac = ensureAudio(); if (!ac) return;
+    const now = ac.currentTime;
+    // Distinct descending two-tone fail sound
+    [
+      { f1: 310, f2: 210, t: 0, d: 0.16 },
+      { f1: 210, f2: 115, t: 0.14, d: 0.28 }
+    ].forEach(n => {
+      const osc = ac.createOscillator(), gain = ac.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(n.f1, now + n.t);
+      osc.frequency.exponentialRampToValueAtTime(n.f2, now + n.t + n.d);
+      gain.gain.setValueAtTime(0.001, now + n.t);
+      gain.gain.linearRampToValueAtTime(0.11, now + n.t + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + n.t + n.d);
+      osc.connect(gain); gain.connect(ac.destination);
+      osc.start(now + n.t); osc.stop(now + n.t + n.d + 0.02);
+    });
+  }
+  function playFanfareSound() {
+    const ac = ensureAudio(); if (!ac) return;
+    const now = ac.currentTime;
+    [523, 659, 784, 1046].forEach((f, i) => {
+      const osc = ac.createOscillator(), gain = ac.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(f, now + i * 0.08);
+      gain.gain.setValueAtTime(0.001, now + i * 0.08);
+      gain.gain.linearRampToValueAtTime(0.13, now + i * 0.08 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.24);
+      osc.connect(gain); gain.connect(ac.destination);
+      osc.start(now + i * 0.08); osc.stop(now + i * 0.08 + 0.26);
+    });
+  }
+  function triggerFail(reasonText) {
+    playing = false;
+    grabbed = null; grabType = null; cursor.pinched = false; easyDown = false; dragPointerId = null;
+    pinchZone.classList.remove('show');
+    finalCd.classList.remove('show');
+    lastFinalSec = -1;
+    feverBanner.classList.remove('show');
+    vibe([60, 40, 80]);
+    failReason.textContent = reasonText;
+    failScoreLabel.textContent = mode === 'time' ? '이번 점수' : '현재 점수 (이어짐)';
+    failScoreVal.textContent = `${score}점`;
+    failBestVal.textContent = `${readBest('hard', activeArea(), mode)}점`;
+    failOverlay.classList.remove('hidden');
+  }
+  function vibe(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch {} }
+
+  // Canvas & world camera (supports panning to edges while zoomed!)
+  let W = 0, H = 0, dpr = 1, zoomOn = false, currentZoom = 1;
+  let camX = 0, camY = 0, targetCamX = 0, targetCamY = 0;
+  let mapDragging = false;
+  let pores = [], blackHairs = [], whiteHairs = [], flyingHairs = [], stubs = [], ripples = [], particles = [], floatTexts = [];
+  const cursor = { x: -1, y: -1, pinched: false, recoil: 0, snipAnim: 0, holdingHairColor: null, holdTimer: 0 };
+  let dragPointerId = null, lastDragX = 0, lastDragY = 0, easyDown = false, pinchPointerId = null;
+  let grabbed = null, grabType = null, grabStretch = 0, grabStartTime = 0;
+
+  function rand(a, b) { return a + Math.random() * (b - a); }
+  function partLineX(y) { return W * 0.5 + Math.sin((y / Math.max(H, 1)) * Math.PI * 1.45) * Math.min(26, W * 0.05); }
+
+  function resize() {
+    const rect = canvas.getBoundingClientRect();
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = rect.width; H = rect.height;
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (cursor.x < 0 || cursor.x > W || cursor.y > H) { cursor.x = W * 0.54; cursor.y = H * 0.48; }
+    if (camX === 0 && camY === 0) { camX = W * 0.5; camY = H * 0.5; targetCamX = camX; targetCamY = camY; }
+    clampCamera();
+    buildField();
+  }
+
+  function clampCamera() {
+    if (!zoomOn && Math.abs(currentZoom - 1) < 0.02) {
+      targetCamX = W * 0.5; targetCamY = H * 0.5;
+      return;
+    }
+    const z = zoomOn ? 1.85 : Math.max(1, currentZoom);
+    const halfW = W / (2 * z), halfH = H / (2 * z);
+    targetCamX = Math.max(halfW, Math.min(W - halfW, targetCamX));
+    targetCamY = Math.max(halfH, Math.min(H - halfH, targetCamY));
+  }
+
+  function panFromMinimap(clientX, clientY) {
+    const r = minimap.getBoundingClientRect();
+    const nx = Math.max(0, Math.min(1, (clientX - r.left) / r.width));
+    const ny = Math.max(0, Math.min(1, (clientY - r.top) / r.height));
+    targetCamX = nx * W;
+    targetCamY = ny * H;
+    clampCamera();
+  }
+
+  function buildField() {
+    pores = []; blackHairs = []; whiteHairs = []; stubs = []; ripples = [];
+    const curA = activeArea();
+    const sc = W * H, cfg = AREAS[curA];
+    const poreCount = Math.min(210, Math.max(95, Math.floor(sc / 3600)));
+    for (let i = 0; i < poreCount; i++) pores.push({ x: rand(10, W - 10), y: rand(10, H - 10), r: rand(0.9, 1.9), a: rand(0.09, 0.24) });
+    const baseDiv = difficulty === 'hard' ? 1050 : 1550;
+    const maxCap = difficulty === 'hard' ? 620 : 420;
+    const blackCount = Math.min(maxCap, Math.max(220, Math.floor((sc / baseDiv) * cfg.densityMult)));
+    baseBlackCount = blackCount;
+    blackStage = 0;
+    for (let i = 0; i < blackCount; i++) blackHairs.push(createBlackHair());
+    for (let i = 0; i < cfg.whiteCount; i++) spawnWhiteHair();
+  }
+
+  function createBlackHair() {
+    const curA = activeArea();
+    const y = rand(30, H - 55);
+    let x, angle, curve, len;
+    if (curA === 'crown') {
+      const px = partLineX(y), side = Math.random() < 0.5 ? -1 : 1;
+      const dist = Math.pow(Math.random(), 0.72) * W * 0.49 + 5;
+      x = Math.max(4, Math.min(W - 4, px + side * dist));
+      len = rand(58, 128); angle = side * rand(0.24, 0.96) + rand(-0.22, 0.22); curve = side * rand(10, 32);
+    } else {
+      x = rand(4, W - 4); len = rand(64, 138);
+      angle = Math.PI * 0.5 + Math.sin((x / W) * Math.PI * 2) * 0.35 + rand(-0.28, 0.28);
+      curve = rand(-22, 22);
+    }
+    const s = Math.random();
+    return {
+      x, y, len, angle, curve, width: rand(1.4, 2.7),
+      color: s < 0.42 ? '#140f0d' : s < 0.72 ? '#201713' : s < 0.9 ? '#2e201a' : '#3d2c24',
+      phase: rand(0, Math.PI * 2), swayAmp: rand(0.012, 0.032), pullVecX: 0, pullVecY: 0, pullAmt: 0
+    };
+  }
+
+  // gold (+3, disappears in 10s!), short (+2), long (+1)
+  function spawnWhiteHair() {
+    const curA = activeArea();
+    const padX = Math.min(44, W * 0.09), topY = 98, botY = H - 152;
+    let x = W * 0.5, y = H * 0.48, side = Math.random() < 0.5 ? -1 : 1;
+    for (let tries = 0; tries < 40; tries++) {
+      y = rand(topY, Math.max(topY + 40, botY));
+      const px = curA === 'crown' ? partLineX(y) : W * 0.5;
+      side = Math.random() < 0.5 ? -1 : 1;
+      x = Math.max(padX, Math.min(W - padX, px + side * rand(6, Math.min(180, W * 0.42))));
+      const inPinchBtn = (x < 130 && y > H - 225);
+      if (!inPinchBtn && !whiteHairs.some(h => Math.hypot(h.x - x, h.y - y) < 38)) break;
+    }
+    // Never leave a hair trapped behind the lower-left pinch button!
+    if (x < 130 && y > H - 225) x = Math.min(W - padX, Math.max(140, W * 0.52));
+    // 1. Check 50-species rare gacha roll (exact 1.0% ~ 0.001% per item!)
+    const rareHit = rollRareHair();
+    if (rareHit) {
+      const len = rand(48, 68);
+      const angle = curA === 'back' ? Math.PI * 0.5 + rand(-0.7, 0.7) : -Math.PI / 2 + side * rand(0.2, 0.78);
+      const grip = AREAS[curA].rootGrip;
+      whiteHairs.push({
+        id: Math.random(), x, y, side, kind: 'rare', rare: rareHit, len, angle, crinkleSeed: rand(0, 100),
+        width: 3.1, pullThreshold: 108 * grip,
+        grow: 0.01, phase: rand(0, Math.PI * 2), pullVecX: 0, pullVecY: 0, pullAmt: 0, lifeLeft: 10.0
+      });
+      return;
+    }
+
+    // 2. Glint fake-out hair (1min mode after 80s elapsed play time!): looks silvery-white until pinched, then morphs BLACK!
+    if (mode === 'time' && elapsedTime >= 80 && Math.random() < 0.22) {
+      const len = rand(44, 66);
+      const angle = curA === 'back' ? Math.PI * 0.5 + rand(-0.7, 0.7) : -Math.PI / 2 + side * rand(0.2, 0.78);
+      const grip = AREAS[curA].rootGrip;
+      whiteHairs.push({
+        id: Math.random(), x, y, side, kind: 'glint', revealed: false, len, angle, crinkleSeed: rand(0, 100),
+        width: 2.55, pullThreshold: 54 * grip,
+        grow: 0.01, phase: rand(0, Math.PI * 2), pullVecX: 0, pullVecY: 0, pullAmt: 0, lifeLeft: null
+      });
+      return;
+    }
+
+    const r = Math.random();
+    const goldChance = feverLeft > 0 ? 0.34 : 0.15;
+    const twinChance = feverLeft > 0 ? 0.15 : 0.10;
+    const kind = r < twinChance ? 'twin' : r < twinChance + goldChance ? 'gold' : r < twinChance + goldChance + 0.34 ? 'short' : 'long';
+    const len = kind === 'short' ? rand(26, 36) : kind === 'twin' ? rand(48, 66) : kind === 'gold' ? rand(44, 62) : rand(56, 78);
+    const angle = curA === 'back' ? Math.PI * 0.5 + rand(-0.7, 0.7) : -Math.PI / 2 + side * rand(0.2, 0.78);
+    const grip = AREAS[curA].rootGrip;
+    whiteHairs.push({
+      id: Math.random(), x, y, side, kind, len, angle, crinkleSeed: rand(0, 100),
+      width: kind === 'twin' ? 3.5 : kind === 'gold' ? 2.9 : kind === 'short' ? 2.6 : 2.35,
+      pullThreshold: (kind === 'twin' ? 108 : kind === 'short' ? 56 : kind === 'gold' ? 54 : 50) * grip,
+      grow: 0.01, phase: rand(0, Math.PI * 2), pullVecX: 0, pullVecY: 0, pullAmt: 0,
+      lifeLeft: kind === 'gold' ? 10.0 : null
+    });
+  }
+
+  function screenToWorld(sx, sy) {
+    if (Math.abs(currentZoom - 1) < 0.001) return { x: sx, y: sy };
+    return {
+      x: camX + (sx - W * 0.5) / currentZoom,
+      y: camY + (sy - H * 0.5) / currentZoom
+    };
+  }
+  function distToSegment(px, py, x1, y1, x2, y2) {
+    const dx = x2 - x1, dy = y2 - y1, lenSq = dx * dx + dy * dy;
+    if (lenSq < 0.001) return Math.hypot(px - x1, py - y1);
+    const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / lenSq));
+    return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+  }
+  function getHairTip(h) {
+    const len = h.len * (h.grow !== undefined ? h.grow : 1);
+    const ang = h.angle + Math.sin(performance.now() * 0.0018 + h.phase) * 0.03;
+    if (h.pullAmt > 0) return { x: h.x + Math.cos(ang) * len * 0.25 + h.pullVecX, y: h.y + Math.sin(ang) * len * 0.25 + h.pullVecY };
+    return { x: h.x + Math.cos(ang) * len, y: h.y + Math.sin(ang) * len };
+  }
+  function hitTestHair(wx, wy) {
+    const t = TOOLS[currentTool];
+    const maxR = difficulty === 'hard' ? t.pickR * 0.85 : t.pickR * 1.1;
+    let best = null, bestD = maxR;
+    for (const h of whiteHairs) {
+      if (h.grow < 0.35) continue;
+      const tip = getHairTip(h);
+      const d = distToSegment(wx, wy, h.x, h.y, tip.x, tip.y);
+      if (d < bestD) { bestD = d; best = { hair: h, type: 'white' }; }
+    }
+    if (!t.isScissor) {
+      const blackBias = difficulty === 'hard' ? 1.0 : 1.35;
+      for (const h of blackHairs) {
+        const d = distToSegment(wx, wy, h.x, h.y, h.x + Math.cos(h.angle) * h.len, h.y + Math.sin(h.angle) * h.len) * blackBias;
+        if (d < bestD) { bestD = d; best = { hair: h, type: 'black' }; }
+      }
+    }
+    return best;
+  }
+
+  function completeWhiteHair(h, isSnip) {
+    const idx = whiteHairs.indexOf(h);
+    if (idx === -1) return;
+    whiteHairs.splice(idx, 1);
+
+    // If player finishes pulling a glint fake-out hair -> treat as black hair penalty!
+    if (h.kind === 'glint') {
+      const idx = whiteHairs.indexOf(h); if (idx !== -1) whiteHairs.splice(idx, 1);
+      yankBlackHair(h);
+      spawnWhiteHair();
+      return;
+    }
+
+    // EXACT scoring: rare (4~25), twin boss +5, gold +3, short white +2, long white +1
+    const pts = h.kind === 'rare' && h.rare ? h.rare.pts : h.kind === 'twin' ? 5 : h.kind === 'gold' ? 3 : h.kind === 'short' ? 2 : 1;
+    const isRareNew = h.kind === 'rare' && h.rare ? recordRareCatch(h.rare) : false;
+    if (isRareNew) {
+      const nowFound = countDexFound();
+      const milestone = DEX_TITLES.find(t => t.count === nowFound);
+      if (milestone) {
+        floatTexts.push({ x: W * 0.5, y: H * 0.30, vy: -38, text: `🏅 칭호 획득! ${milestone.name}`, color: '#7a4b00', size: 22, life: 2.0 });
+        vibe([30, 20, 40]);
+      }
+    }
+    applyScoreDelta(pts);
+    blackStreak = 0; // Reset consecutive black hair penalty on any valid pluck!
+    combo += 1; comboTimer = 3.5;
+    if (combo >= 2) {
+      comboVal.textContent = combo;
+      comboPill.classList.add('show');
+      comboPill.classList.remove('pop');
+      void comboPill.offsetWidth;
+      comboPill.classList.add('pop');
+      floatTexts.push({
+        x: h.x - 24, y: h.y - 42, vy: -52,
+        text: `🔥 ${combo} 콤보!`,
+        color: combo >= 5 ? '#e45c3a' : '#c97800',
+        size: combo >= 10 ? 24 : combo >= 5 ? 21 : 18,
+        life: 1.05
+      });
+    }
+    // 30초 도전 추가시간: 쌍둥이 왕새치 +5초!, 특이새치 +3초!, 그 외 5연속 이상 성공 시 매번 +1초!
+    if (mode === 'time') {
+      if (h.kind === 'twin') {
+        timeLeft += 5.0;
+        timerVal.textContent = `${Math.ceil(timeLeft)}초`;
+        floatTexts.push({ x: h.x + 28, y: h.y - 38, vy: -60, text: '+5초!!', color: '#1d8a4e', size: 22, life: 1.2 });
+      } else if (h.kind === 'rare') {
+        timeLeft += 3.0;
+        timerVal.textContent = `${Math.ceil(timeLeft)}초`;
+        floatTexts.push({ x: h.x + 28, y: h.y - 38, vy: -60, text: '+3초!', color: '#7a35e0', size: 21, life: 1.2 });
+      } else if (combo >= 5) {
+        timeLeft += 1.0;
+        timerVal.textContent = `${Math.ceil(timeLeft)}초`;
+        floatTexts.push({ x: h.x + 26, y: h.y - 34, vy: -58, text: '+1초!', color: '#1d8a4e', size: 19, life: 1.05 });
+      }
+    }
+    // Combo Fever: 5 in a row -> 5s double golden spawn chance!
+    if (combo > 0 && combo % 5 === 0) {
+      feverLeft = 5.0;
+      feverBanner.classList.add('show');
+      floatTexts.push({ x: W * 0.5, y: H * 0.38, vy: -45, text: '🔥 피버 타임! 황금 2배!', color: '#e45c3a', size: 22, life: 1.3 });
+    }
+    hintChip.classList.add('hide');
+
+    if (isSnip) {
+      cursor.snipAnim = 1; playSnipSound(); vibe([10, 12]);
+      stubs.push({ x: h.x, y: h.y, angle: h.angle, kind: h.kind, life: 1 });
+      flyingHairs.push({ x: h.x + Math.cos(h.angle) * 20, y: h.y + Math.sin(h.angle) * 20, vx: rand(-70, 70), vy: -rand(90, 150), rot: h.angle, vrot: rand(-9, 9), len: h.len * 0.72, width: h.width, kind: h.kind, hasRoot: false, life: 1 });
+      floatTexts.push({ x: h.x, y: h.y - 16, vy: -58, text: `싹둑! +${pts}`, color: h.kind === 'gold' ? '#b87600' : '#2b1d17', size: 20, life: 1 });
+    } else {
+      cursor.recoil = 1; cursor.holdingHairColor = h.kind === 'gold' ? '#ffd34d' : h.kind === 'rare' && h.rare ? h.rare.color : '#fff'; cursor.holdTimer = 0.28;
+      playPopSound(h.kind, combo);
+      if (h.kind === 'twin') setTimeout(() => playPopSound('gold', combo + 2), 62);
+      vibe(
+        h.kind === 'rare' ? [24, 14, 24, 14, 38]
+        : h.kind === 'twin' ? [38, 16, 32, 16, 22]
+        : h.kind === 'gold' ? [22, 12, 24]
+        : currentTool === 'finger' ? [30, 18, 16] : [18, 14, 14]
+      );
+      ripples.push({ x: h.x, y: h.y, r: 5, maxR: h.kind === 'twin' ? 56 : h.kind === 'rare' ? 54 : h.kind === 'gold' ? 44 : 32, life: 1 });
+      if (h.kind === 'rare' || h.kind === 'twin') {
+        ripples.push({ x: h.x, y: h.y, r: 12, maxR: 72, life: 0.9 });
+      }
+      flyingHairs.push({
+        x: h.x + h.pullVecX * 0.45, y: h.y + h.pullVecY * 0.45,
+        vx: rand(-75, 75) + h.pullVecX * 1.5, vy: -rand(165, 255) + h.pullVecY * 0.9,
+        rot: rand(0, Math.PI * 2), vrot: rand(-7, 7), len: h.len, width: h.width, kind: h.kind, hasRoot: true, life: 1
+      });
+      if (h.kind === 'twin') {
+        flyingHairs.push({
+          x: h.x + h.pullVecX * 0.45 + 6, y: h.y + h.pullVecY * 0.45,
+          vx: rand(-110, 110), vy: -rand(180, 275),
+          rot: rand(0, Math.PI * 2), vrot: rand(-9, 9), len: h.len * 0.85, width: h.width * 0.85, kind: 'short', hasRoot: true, life: 1
+        });
+      }
+      const count = h.kind === 'rare' || h.kind === 'twin' ? 24 : h.kind === 'gold' ? 18 : combo >= 5 ? 14 : 9;
+      for (let i = 0; i < count; i++) {
+        const a = rand(0, Math.PI * 2), sp = rand(48, h.kind === 'rare' || h.kind === 'twin' ? 185 : h.kind === 'gold' ? 155 : 115);
+        const col = h.kind === 'rare'
+          ? (i % 3 === 0 ? '#ffd04d' : i % 3 === 1 ? (h.rare ? h.rare.color : '#a46bff') : '#ffffff')
+          : h.kind === 'twin'
+          ? (i % 2 === 0 ? '#63d48c' : '#ffd04d')
+          : h.kind === 'gold' ? '#ffd04d'
+          : combo >= 5 && i % 2 === 0 ? '#ffad5c'
+          : i % 2 === 0 ? '#fff' : '#ff9472';
+        particles.push({ x: h.x, y: h.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 34, r: rand(2.2, h.kind === 'rare' || h.kind === 'twin' ? 5.6 : h.kind === 'gold' ? 5.0 : 3.6), life: 1, color: col });
+      }
+      const txt = h.kind === 'rare' && h.rare
+        ? `${isRareNew ? '✨도감 NEW! ' : '✨'}${h.rare.name} (${h.rare.prob}%) +${pts}`
+        : h.kind === 'twin' ? '쌍둥이 왕새치! +5' : h.kind === 'gold' ? '황금 +3!' : h.kind === 'short' ? '짧은 흰머리 +2!' : '뽀옥! +1';
+      floatTexts.push({
+        x: h.x, y: h.y - 16, vy: -64, text: txt,
+        color: h.kind === 'rare' && h.rare ? '#7a35e0' : h.kind === 'twin' ? '#1d8a4e' : h.kind === 'gold' ? '#c98200' : h.kind === 'short' ? '#e45c3a' : '#2b1d17',
+        size: h.kind === 'rare' ? 21 : h.kind === 'twin' ? 24 : h.kind === 'gold' ? 23 : 20,
+        life: h.kind === 'rare' ? 1.55 : 1.15
+      });
+    }
+    const target = AREAS[activeArea()].whiteCount;
+    if (whiteHairs.length < target) setTimeout(() => spawnWhiteHair(), mode === 'time' ? 150 : 240);
+  }
+
+  function yankBlackHair(h) {
+    shakeTime = 0.28; redFlash = 0.42;
+    combo = 0; comboPill.classList.remove('show');
+    blackStreak += 1;
+    applyScoreDelta(-1);
+    h.pullVecX = 0; h.pullVecY = 0; h.pullAmt = 0;
+    vibe(55);
+    floatTexts.push({ x: h.x, y: h.y - 18, vy: -52, text: `아야! 검은 머리 -1 (${blackStreak}/3)`, color: '#d93829', size: 19, life: 1.05 });
+    if (blackStreak >= 3) {
+      triggerFail('검은 머리를 3번 연속 뽑았어요!');
+    }
+  }
+
+  function tryGrabAtCursor() {
+    const w = screenToWorld(cursor.x, cursor.y);
+    const hit = hitTestHair(w.x, w.y);
+    lastStretchStep = 0;
+    if (!hit) {
+      if (TOOLS[currentTool].isScissor) { cursor.snipAnim = 1; playSnipSound(); }
+      else { playGrabSound(false); vibe(5); }
+      return;
+    }
+    if (TOOLS[currentTool].isScissor) {
+      if (hit.type === 'white') completeWhiteHair(hit.hair, true);
+      else { cursor.snipAnim = 1; playSnipSound(); }
+      return;
+    }
+    grabbed = hit.hair; grabType = hit.type; grabStretch = 0; lastPullRawDist = 0; snapWarned = false; grabStartTime = performance.now();
+    // Glint fake-out hair morphs WHITE -> BLACK the moment you pinch it!
+    if (hit.type === 'white' && grabbed.kind === 'glint' && !grabbed.revealed) {
+      grabbed.revealed = true;
+      vibe([25, 20, 25]);
+      floatTexts.push({ x: grabbed.x, y: grabbed.y - 26, vy: -46, text: '⚠️ 가짜! 놓으세요!', color: '#d93829', size: 20, life: 1.15 });
+    }
+    playGrabSound(hit.type === 'black');
+    vibe(hit.type === 'black' ? 6 : 12);
+  }
+
+  function updatePullAtCursor() {
+    if (!grabbed) return;
+    const w = screenToWorld(cursor.x, cursor.y);
+    const dx = w.x - grabbed.x, dy = w.y - grabbed.y;
+    const rawDist = Math.hypot(dx, dy);
+    const pullDelta = rawDist - lastPullRawDist;
+    lastPullRawDist = rawDist;
+
+    // 무한 모드 1,000점 이상부터만 끊김 판정 적용! (30초 도전에서는 막 당겨도 OK)
+    if (grabType === 'white' && mode === 'chill' && score >= 1000 && pullDelta > 21 && rawDist > 16 && rawDist < 42) {
+      const th = grabbed; grabbed = null; grabType = null; cursor.pinched = false;
+      const idx = whiteHairs.indexOf(th);
+      if (idx !== -1) whiteHairs.splice(idx, 1);
+      stubs.push({ x: th.x, y: th.y, angle: th.angle, kind: th.kind, life: 1 });
+      combo = 0; comboPill.classList.remove('show');
+      floatTexts.push({ x: th.x, y: th.y - 18, vy: -52, text: '뚝! 끊어졌다!', color: '#8f4324', size: 19, life: 1 });
+      setTimeout(() => spawnWhiteHair(), 300);
+      triggerFail('너무 급하게 당겨서 중간에 뚝 끊어졌어요!');
+      return;
+    }
+
+    const thresh = (grabType === 'white' ? grabbed.pullThreshold : 34) * TOOLS[currentTool].pullMult;
+    const norm = rawDist / Math.max(1, thresh);
+    const stickyDist = norm < 0.85 ? norm * 0.85 : 0.7225 + (norm - 0.85) * 1.35;
+    const flexFactor = norm > 0.7 ? 0.62 : 0.82;
+
+    grabbed.pullVecX = dx * flexFactor; grabbed.pullVecY = dy * flexFactor;
+    grabStretch = rawDist; grabbed.pullAmt = Math.min(1.25, norm);
+
+    const step = Math.floor(Math.min(1, norm) * 4);
+    if (step > lastStretchStep && step <= 3) { lastStretchStep = step; playSkinStretchSound(norm); vibe(grabType === 'white' ? 6 + step * 3 : 8); }
+
+    if (grabType === 'white' && stickyDist >= 1.0) {
+      const th = grabbed; grabbed = null; grabType = null; completeWhiteHair(th, false);
+    } else if (grabType === 'black' && rawDist >= 32) {
+      const th = grabbed; grabbed = null; grabType = null; yankBlackHair(th);
+    }
+  }
+
+  function releaseGrab(allowQuickTap) {
+    if (grabbed) {
+      if (grabType === 'white') {
+        const heldMs = performance.now() - grabStartTime;
+        const thresh = grabbed.pullThreshold * TOOLS[currentTool].pullMult;
+        if (grabStretch >= thresh * 0.72 || (allowQuickTap && heldMs < 190)) {
+          completeWhiteHair(grabbed, false);
+        } else {
+          if (difficulty === 'hard' && grabStretch > 10) floatTexts.push({ x: grabbed.x, y: grabbed.y - 16, vy: -42, text: '미끄러짐!', color: '#644a3c', size: 15, life: 0.85 });
+          grabbed.pullVecX = 0; grabbed.pullVecY = 0; grabbed.pullAmt = 0;
+        }
+      } else { grabbed.pullVecX = 0; grabbed.pullVecY = 0; grabbed.pullAmt = 0; }
+    }
+    grabbed = null; grabType = null; grabStretch = 0;
+  }
+
+  // Pointer listeners
+  canvas.addEventListener('pointerdown', (e) => {
+    if (!playing) return;
+    const rect = canvas.getBoundingClientRect();
+    const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
+    if (difficulty === 'hard') {
+      if (dragPointerId === null) { dragPointerId = e.pointerId; lastDragX = sx; lastDragY = sy; canvas.setPointerCapture?.(e.pointerId); }
+    } else {
+      easyDown = true;
+      cursor.x = sx; cursor.y = sy + (e.pointerType === 'touch' ? TOOLS[currentTool].offsetY : 0);
+      cursor.pinched = true; tryGrabAtCursor();
+    }
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
+    if (difficulty === 'hard') {
+      if (e.pointerId === dragPointerId) {
+        cursor.x = Math.max(16, Math.min(W - 16, cursor.x + (sx - lastDragX) * 1.16));
+        cursor.y = Math.max(88, Math.min(H - 96, cursor.y + (sy - lastDragY) * 1.16));
+        lastDragX = sx; lastDragY = sy;
+        if (playing && cursor.pinched) updatePullAtCursor();
+      } else if (e.pointerType === 'mouse' && dragPointerId === null) {
+        cursor.x = sx; cursor.y = sy; if (playing && cursor.pinched) updatePullAtCursor();
+      }
+    } else {
+      cursor.x = sx; cursor.y = sy + (e.pointerType === 'touch' ? TOOLS[currentTool].offsetY : 0);
+      if (playing && easyDown) updatePullAtCursor();
+    }
+  });
+  function endCanvasDrag(e) {
+    if (difficulty === 'hard') { if (e.pointerId === dragPointerId) dragPointerId = null; }
+    else { easyDown = false; cursor.pinched = false; releaseGrab(true); }
+  }
+  canvas.addEventListener('pointerup', endCanvasDrag);
+  canvas.addEventListener('pointercancel', endCanvasDrag);
+
+  pinchBtn.addEventListener('pointerdown', (e) => {
+    e.preventDefault(); e.stopPropagation();
+    if (!playing || difficulty !== 'hard') return;
+    pinchPointerId = e.pointerId; pinchBtn.setPointerCapture?.(e.pointerId);
+    pinchBtn.classList.add('pressed'); cursor.pinched = true; tryGrabAtCursor();
+  });
+  function endPinch(e) {
+    if (e.pointerId !== pinchPointerId && pinchPointerId !== null) return;
+    pinchPointerId = null; pinchBtn.classList.remove('pressed'); cursor.pinched = false; releaseGrab(false);
+  }
+  pinchBtn.addEventListener('pointerup', endPinch);
+  pinchBtn.addEventListener('pointercancel', endPinch);
+
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space' && playing && difficulty === 'hard' && !e.repeat) {
+      e.preventDefault(); pinchBtn.classList.add('pressed'); cursor.pinched = true; tryGrabAtCursor();
+    }
+  });
+  window.addEventListener('keyup', (e) => {
+    if (e.code === 'Space' && playing && difficulty === 'hard') {
+      pinchBtn.classList.remove('pressed'); cursor.pinched = false; releaseGrab(false);
+    }
+  });
+
+  function startGame(newDiff, newMode, newArea) {
+    clearCountdown();
+    difficulty = 'hard';
+    if (newMode) mode = newMode;
+    if (newArea) { area = newArea; lsSet('pluck_area', area); }
+    playing = false; // stays paused during 3, 2, 1, 흰머리 뽑기 시작!
+    score = mode === 'chill' ? readBest(difficulty, area, 'chill') : 0;
+    combo = 0; comboTimer = 0; blackStreak = 0; feverLeft = 0; timeLeft = 60; elapsedTime = 0; blackStage = 0; lastFinalSec = -1;
+    finalCd.classList.remove('show');
+    grabbed = null; grabType = null; cursor.pinched = false; easyDown = false; dragPointerId = null;
+    flyingHairs = []; particles = []; floatTexts = []; stubs = []; ripples = [];
+    cursor.x = W * 0.56; cursor.y = H * 0.48;
+
+    comboPill.classList.remove('show'); hintChip.classList.remove('hide'); feverBanner.classList.remove('show');
+    timerPill.style.display = mode === 'time' ? 'inline-flex' : 'none';
+    timerVal.textContent = '60초';
+    startOverlay.classList.add('hidden'); boardOverlay.classList.add('hidden'); dexOverlay.classList.add('hidden'); toolDexOverlay.classList.add('hidden'); shareOverlay.classList.add('hidden'); resultOverlay.classList.add('hidden'); failOverlay.classList.add('hidden');
+    ensureAudio(); buildField(); refreshUI();
+
+    countdownOverlay.classList.remove('hidden');
+    showCountdownStep('3', false, 520, 0.14);
+    countdownTimers.push(setTimeout(() => showCountdownStep('2', false, 580, 0.14), 700));
+    countdownTimers.push(setTimeout(() => showCountdownStep('1', false, 640, 0.14), 1400));
+    countdownTimers.push(setTimeout(() => showCountdownStep('흰머리 뽑기 시작!', true, 880, 0.28), 2100));
+    countdownTimers.push(setTimeout(() => {
+      countdownOverlay.classList.add('hidden');
+      playing = true;
+      refreshUI();
+    }, 2850));
+  }
+
+  function endTimeMode() {
+    playing = false; grabbed = null; cursor.pinched = false; pinchZone.classList.remove('show'); finalCd.classList.remove('show'); lastFinalSec = -1;
+    ssSet('pluck_played_30s', '1');
+    lastFinishedTimeScore = score;
+    const prevBest = readBest(difficulty, 'back', 'time');
+    if (score > prevBest) {
+      writeBest(difficulty, 'back', 'time', score);
+      playFanfareSound();
+    } else {
+      playFailSound();
+    }
+    const finalBest = readBest(difficulty, 'back', 'time');
+    resScore.textContent = `${score}점`;
+    resBestLabel.textContent = `1분 최고`;
+    resBest.textContent = `${finalBest}점`;
+    resultComment.textContent = score > prevBest
+      ? '🎉 최고기록 경신! 대단해요!'
+      : score >= 25 ? '와… 장인 손놀림이에요!' : score >= 14 ? '쫀득하게 잘 뽑으셨어요!' : score >= 5 ? '꽤 많이 정리했어요!' : '검은 머리가 함정이죠? 한 번 더!';
+    syncNickLockUI();
+    boardConfirmBox.classList.add('hidden');
+    resConfirmBox.classList.add('hidden');
+    resSaveBtn.disabled = false;
+    resSaveBtn.textContent = '기록 등록';
+    resSaveMsg.textContent = '';
+    const lockedNick = ssGet('pluck_nick', '');
+    if (lockedNick && score > prevBest && score > 0) {
+      const saved = saveHofEntry('hard_back_time', lockedNick, score);
+      resSaveBtn.disabled = true;
+      resSaveBtn.textContent = '자동 등록됨 ✓';
+      resSaveMsg.textContent = `✅ '${saved.clean}' 최고기록 자동 등록! (${saved.rank > 0 ? saved.rank + '위' : '갱신'})`;
+    }
+    resultOverlay.classList.remove('hidden');
+    refreshUI();
+  }
+
+  document.getElementById('menuBackBtn').addEventListener('click', () => startGame('hard', 'chill', 'back'));
+  document.getElementById('menuTimeBtn').addEventListener('click', () => startGame('hard', 'time', 'back'));
+  // === 4-STEP TUTORIAL (Short & Crystal-Clear!) ===
+  const TUT_STEPS = [
+    { title: '1. 이렇게 뽑아요!', desc: '① 오른손: 빈 화면을 밀어서 핀셋을 새치 위에 놓기\n② 왼손: [집기] 버튼을 꾹 누르기\n③ 당기기: 누른 채로 쭉 당기면 뽀옥!\n• 쌍둥이 왕새치·특이새치는 일반보다 길~게 당겨야 해요!' },
+    { title: '2. 머리카락별 점수', desc: '• 긴 흰머리: +1점 / 짧은 흰머리: +2점\n• 황금: +3점\n• 쌍둥이 왕새치: +5점 (1분 도전 +5초!!)\n• 특이새치(100종 도감): +4~25점 (1분 도전 +3초!)\n• 검은 머리: -1점 (3번 연속 뽑으면 종료!)' },
+    { title: '3. 1분 도전 & 콤보 룰', desc: '• 3.5초 안에 연속 뽑으면 콤보 UP! (5콤보+ 매번 +1초!)\n• 5콤보마다 5초간 피버 타임 (황금·쌍둥이 2배)\n• 1분(1.2배) → 1분 20초(1.3배) → 1분 30초(1.4배) 검은 머리 증가!\n• 1분 20초 뒤엔 집으면 검어지는 [가짜 흰머리] 등장 · 종료 10초 전 카운트다운!' },
+    { title: '4. 100종 도감 & 총 24종 핀셋!', desc: '• 황금·특이새치(1%~0.001%)는 10초 안에 뽑아야 해요!\n• 도감 10종 모을 때마다 멋진 전문가 칭호 획득!\n• 무한 모드: 500점 사선 · 1,000점 황금 · 그 뒤 21종 핀셋은 [???] 비밀!\n  (해금한 핀셋은 1분 도전에서도 같이 쓸 수 있어요)' }
+  ];
+  let tutIndex = 0;
+  function renderTutStep() {
+    const s = TUT_STEPS[tutIndex];
+    tutBadge.textContent = `STEP ${tutIndex + 1} / ${TUT_STEPS.length}`;
+    tutTitle.textContent = s.title;
+    tutDesc.textContent = s.desc;
+    tutDots.forEach((d, i) => d.classList.toggle('active', i === tutIndex));
+    tutNextBtn.textContent = tutIndex === TUT_STEPS.length - 1 ? '완료! 게임하기' : '다음';
+  }
+  function openTutorial() {
+    ssSet('pluck_tut_seen', '1');
+    tutAskOverlay.classList.add('hidden');
+    tutIndex = 0;
+    renderTutStep();
+    tutOverlay.classList.remove('hidden');
+  }
+  document.getElementById('menuTutBtn').addEventListener('click', openTutorial);
+  document.getElementById('tutAskYesBtn').addEventListener('click', openTutorial);
+  document.getElementById('tutAskNoBtn').addEventListener('click', () => {
+    ssSet('pluck_tut_seen', '1');
+    tutAskOverlay.classList.add('hidden');
+  });
+  document.getElementById('tutNextBtn').addEventListener('click', () => {
+    if (tutIndex < TUT_STEPS.length - 1) { tutIndex += 1; renderTutStep(); }
+    else { tutOverlay.classList.add('hidden'); }
+  });
+  document.getElementById('tutSkipBtn').addEventListener('click', () => {
+    ssSet('pluck_tut_seen', '1');
+    tutOverlay.classList.add('hidden');
+  });
+
+  document.getElementById('menuDexBtn').addEventListener('click', () => {
+    renderDex();
+    dexOverlay.classList.remove('hidden');
+  });
+  document.getElementById('closeDexBtn').addEventListener('click', () => {
+    dexOverlay.classList.add('hidden');
+  });
+  document.getElementById('menuToolDexBtn').addEventListener('click', () => {
+    renderToolDex();
+    toolDexOverlay.classList.remove('hidden');
+  });
+  document.getElementById('closeToolDexBtn').addEventListener('click', () => {
+    toolDexOverlay.classList.add('hidden');
+  });
+  const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.jang.grayhairpop';
+  function buildShareText() {
+    const tBest = readBest('hard', 'back', 'time');
+    const cBest = readBest('hard', 'back', 'chill');
+    const dexFound = countDexFound();
+    const curTitle = getDexTitleInfo(dexFound).current;
+    const titleStr = (curLang === 'ko' && curTitle) ? ` · ${curTitle.name}` : '';
+    const map = {
+      ko: `✨ [흰머리 쏙쏙] 같이 뽑아 볼래?\n내 최고기록: 1분 도전 ${tBest}점 / 무한 ${cBest}점\n새치 도감: ${dexFound}/100종${titleStr}\n지금 받아서 내 기록 이겨 봐!\n${PLAY_STORE_URL}`,
+      en: `✨ [Gray Hair Pop] Try beating my score!\nBest: 1-Min ${tBest} pts / Endless ${cBest} pts\nRare Dex: ${dexFound}/100\nDownload & challenge me!\n${PLAY_STORE_URL}`,
+      zh: `✨ [拔白发大师] 快来挑战我的记录！\n最高分：1分钟 ${tBest}分 / 无尽 ${cBest}分\n稀有图鉴：${dexFound}/100\n${PLAY_STORE_URL}`,
+      ja: `✨ [白髪スポッと] 記録に挑戦しよう！\n自己ベスト：1分 ${tBest}点 / 無限 ${cBest}点\n図鑑：${dexFound}/100種\n${PLAY_STORE_URL}`,
+      th: `✨ [ถอนผมหงอกสุดฟิน] มาแข่งกัน!\nสถิติ: 1 นาที ${tBest} แต้ม / ไม่จำกัด ${cBest} แต้ม\nสมุดสะสม: ${dexFound}/100\n${PLAY_STORE_URL}`,
+      vi: `✨ [Nhổ Tóc Bạc ASMR] Thử phá kỷ lục của tôi!\nCao nhất: 1 phút ${tBest} đ / Vô tận ${cBest} đ\nBộ sưu tập: ${dexFound}/100\n${PLAY_STORE_URL}`,
+      id: `✨ [Cabut Uban ASMR] Coba kalahkan skorku!\nRekor: 1 Menit ${tBest} / Santai ${cBest}\nKoleksi: ${dexFound}/100\n${PLAY_STORE_URL}`
+    };
+    return map[curLang] || map.ko;
+  }
+  document.getElementById('menuShareBtn').addEventListener('click', () => {
+    shareMsgBox.textContent = buildShareText();
+    if (shareStatusHint) shareStatusHint.textContent = '';
+    shareOverlay.classList.remove('hidden');
+  });
+  if (nativeShareBtn) {
+    nativeShareBtn.addEventListener('click', async () => {
+      const txt = buildShareText();
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: (I18N[curLang] && I18N[curLang].title) || 'Gray Hair Pop', text: txt, url: PLAY_STORE_URL });
+          if (shareStatusHint) { shareStatusHint.style.color = '#1d8a4e'; shareStatusHint.textContent = '✅ 공유 창을 열었어요!'; }
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+      if (shareStatusHint) {
+        shareStatusHint.style.color = '#b85a20';
+        const hints = {
+          ko: '위 문구와 링크를 길게 눌러 복사한 뒤 카톡·문자로 보내 주세요!',
+          en: 'Long-press the message & link above to copy and share!',
+          zh: '长按上方文字与链接即可复制分享！',
+          ja: '上の文章とリンクを長押しコピーして送ってください！',
+          th: 'กดค้างข้อความและลิงก์ด้านบนเพื่อคัดลอกและแชร์!',
+          vi: 'Nhấn giữ nội dung và liên kết trên để sao chép gửi bạn!',
+          id: 'Tekan tahan teks & tautan di atas untuk salin dan bagikan!'
+        };
+        shareStatusHint.textContent = hints[curLang] || hints.ko;
+      }
+    });
+  }
+  document.getElementById('closeShareBtn').addEventListener('click', () => {
+    shareOverlay.classList.add('hidden');
+  });
+  const boardRetryTimeBtn = document.getElementById('boardRetryTimeBtn');
+  const boardToMenuBtn = document.getElementById('boardToMenuBtn');
+  const closeBoardBtn = document.getElementById('closeBoardBtn');
+  function setBoardFooter(fromResult) {
+    boardRetryTimeBtn.style.display = fromResult ? 'flex' : 'none';
+    boardToMenuBtn.style.display = fromResult ? 'flex' : 'none';
+    closeBoardBtn.style.display = fromResult ? 'none' : 'flex';
+  }
+  document.getElementById('menuHofBtn').addEventListener('click', () => {
+    boardSaveMsg.textContent = '';
+    setBoardFooter(false);
+    renderScoreboard('hard_back_time');
+    boardOverlay.classList.remove('hidden');
+  });
+  toMenuBtn.addEventListener('click', goMainMenu);
+  document.getElementById('failRetryBtn').addEventListener('click', () => startGame('hard', mode, 'back'));
+  document.getElementById('failMenuBtn').addEventListener('click', goMainMenu);
+  document.getElementById('resToBackBtn').addEventListener('click', () => startGame('hard', 'chill', 'back'));
+  document.getElementById('resToMenuBtn').addEventListener('click', goMainMenu);
+  document.getElementById('retryTimeBtn').addEventListener('click', () => startGame('hard', 'time', 'back'));
+  document.getElementById('openHofFromResBtn').addEventListener('click', () => {
+    resultOverlay.classList.add('hidden');
+    boardSaveMsg.textContent = '';
+    setBoardFooter(true);
+    renderScoreboard('hard_back_time');
+    boardOverlay.classList.remove('hidden');
+  });
+  boardRetryTimeBtn.addEventListener('click', () => startGame('hard', 'time', 'back'));
+  boardToMenuBtn.addEventListener('click', goMainMenu);
+  closeBoardBtn.addEventListener('click', () => boardOverlay.classList.add('hidden'));
+  hofTabs.forEach(t => t.addEventListener('click', () => {
+    boardSaveMsg.textContent = '';
+    renderScoreboard(t.dataset.hof);
+  }));
+  boardChangeNickBtn.addEventListener('click', () => boardConfirmBox.classList.toggle('hidden'));
+  document.getElementById('boardCancelChange').addEventListener('click', () => boardConfirmBox.classList.add('hidden'));
+  document.getElementById('boardConfirmChange').addEventListener('click', () => {
+    deleteNickEverywhere(ssGet('pluck_nick', ''));
+    boardConfirmBox.classList.add('hidden');
+    boardSaveMsg.textContent = '이전 기록이 삭제됐어요. 새 닉네임을 입력해 주세요!';
+    renderScoreboard(currentHofKey);
+  });
+  resChangeNickBtn.addEventListener('click', () => resConfirmBox.classList.toggle('hidden'));
+  document.getElementById('resCancelChange').addEventListener('click', () => resConfirmBox.classList.add('hidden'));
+  document.getElementById('resConfirmChange').addEventListener('click', () => {
+    deleteNickEverywhere(ssGet('pluck_nick', ''));
+    resConfirmBox.classList.add('hidden');
+    resSaveBtn.disabled = false;
+    resSaveBtn.textContent = '기록 등록';
+    resSaveMsg.textContent = '이전 기록이 삭제됐어요. 새 닉네임을 입력해 주세요!';
+  });
+  resSaveBtn.addEventListener('click', () => {
+    const hofId = `hard_back_time`;
+    const { clean, rank, replaced } = saveHofEntry(hofId, resNickInput.value, lastFinishedTimeScore);
+    resSaveBtn.disabled = true;
+    resSaveBtn.textContent = '등록됨';
+    resSaveMsg.textContent = rank > 0 && rank <= 10
+      ? `'${clean}'님 ${replaced ? '새 기록으로 교체! ' : ''}${rank}등 등록 완료!`
+      : `'${clean}'님 기록 확인 완료 (TOP 10 밖)`;
+  });
+  boardSaveBtn.addEventListener('click', () => {
+    const { d, a, m } = parseHofId(currentHofKey);
+    const myBest = readBest(d, a, m);
+    if (myBest <= 0) {
+      boardSaveMsg.textContent = '이 버전에서 먼저 점수를 만들어 주세요!';
+      return;
+    }
+    const { clean, rank, replaced } = saveHofEntry(currentHofKey, boardNickInput.value, myBest);
+    renderScoreboard(currentHofKey);
+    boardSaveMsg.textContent = rank > 0 && rank <= 10
+      ? `'${clean}'님 ${replaced ? '새 기록으로 교체! ' : ''}${myBest}점 (${rank}등)`
+      : `'${clean}'님 기록이 TOP 10 안에 들지 않았어요.`;
+  });
+  zoomBtn.addEventListener('click', () => {
+    zoomOn = !zoomOn;
+    zoomBtn.classList.toggle('active', zoomOn);
+    zoomPlusV.style.display = zoomOn ? 'none' : 'block';
+    zoomLabel.textContent = zoomOn ? '축소' : '확대';
+    zoomBtn.setAttribute('aria-label', zoomOn ? '축소' : '확대');
+    minimapBox.classList.toggle('show', zoomOn);
+    if (!zoomOn) {
+      targetCamX = W * 0.5; targetCamY = H * 0.5;
+    } else {
+      // Focus initially where the tweezers currently are!
+      targetCamX = cursor.x > 0 ? cursor.x : W * 0.5;
+      targetCamY = cursor.y > 0 ? cursor.y : H * 0.5;
+      clampCamera();
+    }
+  });
+  minimap.addEventListener('pointerdown', (e) => {
+    e.preventDefault(); e.stopPropagation();
+    mapDragging = true; minimap.setPointerCapture?.(e.pointerId);
+    panFromMinimap(e.clientX, e.clientY);
+  });
+  minimap.addEventListener('pointermove', (e) => {
+    if (!mapDragging) return;
+    e.preventDefault(); e.stopPropagation();
+    panFromMinimap(e.clientX, e.clientY);
+  });
+  minimap.addEventListener('pointerup', () => { mapDragging = false; });
+  minimap.addEventListener('pointercancel', () => { mapDragging = false; });
+  soundBtn.addEventListener('click', () => { soundOn = !soundOn; lsSet('pluck_sound', soundOn ? '1' : '0'); refreshUI(); if (soundOn) playGrabSound(false); });
+
+  // Drawing helpers
+  function drawSkinTent(x, y, pullVecX, pullVecY, pullAmt) {
+    if (pullAmt < 0.05) return;
+    const clamped = Math.min(1.15, pullAmt);
+    const tipX = x + pullVecX * 0.24, tipY = y + pullVecY * 0.24;
+    const d = Math.max(1, Math.hypot(pullVecX, pullVecY));
+    const px = -pullVecY / d, py = pullVecX / d, baseW = 14 + clamped * 12;
+    ctx.save();
+    ctx.fillStyle = `rgba(110, 58, 36, ${0.22 * clamped})`;
+    ctx.beginPath(); ctx.moveTo(x - px * baseW, y - py * baseW);
+    ctx.quadraticCurveTo(x + pullVecX * 0.14 - px * (baseW * 0.45), y + pullVecY * 0.14 - py * (baseW * 0.45), tipX, tipY);
+    ctx.quadraticCurveTo(x + pullVecX * 0.14 + px * (baseW * 0.45), y + pullVecY * 0.14 + py * (baseW * 0.45), x + px * baseW, y + py * baseW);
+    ctx.closePath(); ctx.fill();
+
+    const grad = ctx.createLinearGradient(x, y, tipX, tipY);
+    grad.addColorStop(0, 'rgba(228, 184, 152, 0.2)');
+    grad.addColorStop(0.55, `rgba(232, 134, 108, ${0.52 * clamped})`);
+    grad.addColorStop(1, `rgba(255, 224, 210, ${0.88 * clamped})`);
+    ctx.fillStyle = grad;
+    ctx.beginPath(); ctx.moveTo(x - px * (baseW * 0.8), y - py * (baseW * 0.8));
+    ctx.quadraticCurveTo(x + pullVecX * 0.12 - px * 4, y + pullVecY * 0.12 - py * 4, tipX, tipY);
+    ctx.quadraticCurveTo(x + pullVecX * 0.12 + px * 4, y + pullVecY * 0.12 + py * 4, x + px * (baseW * 0.8), y + py * (baseW * 0.8));
+    ctx.closePath(); ctx.fill();
+
+    ctx.fillStyle = `rgba(198, 72, 52, ${0.38 + clamped * 0.35})`;
+    ctx.beginPath(); ctx.ellipse(tipX, tipY, 3.6 + clamped * 1.8, 2.8 + clamped * 1.2, Math.atan2(pullVecY, pullVecX) + Math.PI / 2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fffdf8'; ctx.strokeStyle = '#cab199'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.ellipse(tipX + pullVecX * 0.06, tipY + pullVecY * 0.06, 2.5 + clamped * 1.6, 4.2 + clamped * 3.0, Math.atan2(pullVecY, pullVecX) + Math.PI / 2, 0, Math.PI * 2);
+    ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawScalp() {
+    if (activeArea() === 'crown') {
+      ctx.save(); ctx.beginPath();
+      for (let y = 0; y <= H; y += 18) { const px = partLineX(y); if (y === 0) ctx.moveTo(px, y); else ctx.lineTo(px, y); }
+      ctx.strokeStyle = 'rgba(128, 82, 58, 0.25)'; ctx.lineWidth = 12; ctx.lineCap = 'round'; ctx.stroke();
+      ctx.strokeStyle = 'rgba(255, 244, 232, 0.34)'; ctx.lineWidth = 3; ctx.stroke();
+      ctx.restore();
+    } else {
+      const g = ctx.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, 'rgba(255,240,224,0.1)'); g.addColorStop(1, 'rgba(84,48,30,0.22)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    }
+    for (const p of pores) { ctx.fillStyle = `rgba(140, 92, 64, ${p.a})`; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill(); }
+    for (let i = ripples.length - 1; i >= 0; i--) {
+      const rp = ripples[i]; rp.life -= 0.045; rp.r += (rp.maxR - rp.r) * 0.18;
+      if (rp.life <= 0) { ripples.splice(i, 1); continue; }
+      ctx.save(); ctx.globalAlpha = Math.max(0, rp.life * 0.7);
+      ctx.strokeStyle = '#ffbfa8'; ctx.lineWidth = 3.2; ctx.beginPath(); ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+    }
+  }
+
+  function drawBlackHairs(now) {
+    ctx.lineCap = 'round';
+    const cw = screenToWorld(cursor.x, cursor.y);
+    const hovered = playing && !grabbed ? hitTestHair(cw.x, cw.y) : null;
+    for (const h of blackHairs) {
+      const isGrabbed = grabbed === h;
+      const isHov = hovered && hovered.type === 'black' && hovered.hair === h;
+      if (isGrabbed) drawSkinTent(h.x, h.y, h.pullVecX, h.pullVecY, h.pullAmt);
+      const ang = h.angle + Math.sin(now * 0.0014 + h.phase) * h.swayAmp;
+      const ex = isGrabbed ? h.x + h.pullVecX : h.x + Math.cos(ang) * h.len;
+      const ey = isGrabbed ? h.y + h.pullVecY : h.y + Math.sin(ang) * h.len;
+      ctx.strokeStyle = isHov ? '#b53a2a' : h.color; ctx.lineWidth = isHov ? h.width + 1.4 : h.width;
+      ctx.beginPath(); ctx.moveTo(h.x, h.y);
+      ctx.quadraticCurveTo((h.x + ex) * 0.5 + (isGrabbed ? 0 : h.curve), (h.y + ey) * 0.5 - (isGrabbed ? 0 : Math.abs(h.curve) * 0.3), ex, ey);
+      ctx.stroke();
+    }
+  }
+
+  function drawWhiteHairs(now) {
+    for (let i = stubs.length - 1; i >= 0; i--) {
+      const s = stubs[i]; s.life -= 0.004;
+      if (s.life <= 0) { stubs.splice(i, 1); continue; }
+      ctx.save(); ctx.globalAlpha = Math.max(0, s.life);
+      ctx.strokeStyle = s.kind === 'gold' ? '#ffd34d' : '#fff'; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(s.x + Math.cos(s.angle) * 7, s.y + Math.sin(s.angle) * 7); ctx.stroke(); ctx.restore();
+    }
+    const cw = screenToWorld(cursor.x, cursor.y);
+    const hovered = playing && !grabbed ? hitTestHair(cw.x, cw.y) : null;
+    for (const h of whiteHairs) {
+      if (h.grow < 1) h.grow = Math.min(1, h.grow + 0.045);
+      const isGrabbed = grabbed === h, isHov = hovered && hovered.type === 'white' && hovered.hair === h;
+      const pull = h.pullAmt || 0, len = h.len * h.grow;
+      const ang = h.angle + Math.sin(now * 0.002 + h.phase) * 0.035;
+      if (pull > 0.05) drawSkinTent(h.x, h.y, h.pullVecX, h.pullVecY, pull);
+      else { ctx.fillStyle = 'rgba(130,84,62,0.34)'; ctx.beginPath(); ctx.arc(h.x, h.y, 3.0, 0, Math.PI * 2); ctx.fill(); }
+
+      const jitter = pull > 0.68 ? Math.sin(now * 0.095) * (1.2 + pull * 1.4) : 0;
+      const bx = pull > 0.05 ? h.x + h.pullVecX * 0.24 : h.x;
+      const by = pull > 0.05 ? h.y + h.pullVecY * 0.24 : h.y;
+      const ex = (isGrabbed ? h.x + Math.cos(ang) * len * 0.24 + h.pullVecX : h.x + Math.cos(ang) * len) + jitter;
+      const ey = isGrabbed ? h.y + Math.sin(ang) * len * 0.24 + h.pullVecY : h.y + Math.sin(ang) * len;
+      const mx = (bx + ex) * 0.5, my = (by + ey) * 0.5;
+      const d = Math.max(1, Math.hypot(ex - bx, ey - by));
+      const px = -(ey - by) / d, py = (ex - bx) / d;
+      const cr = (h.kind === 'short' ? 4 : 7) * Math.max(0.06, 1 - pull * 0.9);
+      const wv = Math.sin(h.crinkleSeed + now * 0.002) * 0.25 + 0.75;
+
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = isHov ? 'rgba(228,92,58,0.88)' : h.kind === 'gold' ? 'rgba(130,82,8,0.52)' : 'rgba(62,42,32,0.54)';
+      ctx.lineWidth = h.width + (isHov ? 3.8 : 2.2);
+      ctx.beginPath(); ctx.moveTo(bx, by);
+      ctx.bezierCurveTo(mx + px * cr * wv, my + py * cr * wv, mx - px * cr * 0.75, my - py * cr * 0.75, ex, ey);
+      ctx.stroke();
+
+      ctx.strokeStyle = h.kind === 'glint' && h.revealed
+        ? '#1a120f'
+        : h.kind === 'rare' && h.rare
+          ? h.rare.color
+          : h.kind === 'gold' ? '#ffd34d' : '#ffffff';
+      ctx.lineWidth = h.width; ctx.stroke();
+
+      // Rare hair soft glowing aura + 10s countdown ring!
+      if (h.kind === 'rare' && h.rare) {
+        ctx.save();
+        ctx.globalAlpha = 0.28 + Math.sin(now * 0.006 + h.phase) * 0.14;
+        ctx.strokeStyle = h.rare.color;
+        ctx.lineWidth = h.width + 5;
+        ctx.stroke();
+        ctx.restore();
+        const frac = Math.max(0, (h.lifeLeft ?? 10) / 10);
+        const blink = h.lifeLeft !== null && h.lifeLeft < 3 ? (Math.sin(now * 0.02) > 0 ? 1 : 0.3) : 1;
+        ctx.save(); ctx.globalAlpha = blink;
+        ctx.strokeStyle = h.lifeLeft < 3 ? '#e45c3a' : h.rare.color; ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.arc(h.x, h.y, 13, -Math.PI / 2, -Math.PI / 2 + frac * Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
+      // Glint fake-out warning aura once grabbed!
+      if (h.kind === 'glint' && h.revealed) {
+        ctx.save();
+        ctx.strokeStyle = '#ff3b30'; ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.arc(bx, by, 10 + Math.sin(now * 0.018) * 2.5, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
+
+      // Twin boss hair: draw a second bold white strand sprouting from the same pore!
+      if (h.kind === 'twin') {
+        ctx.strokeStyle = 'rgba(29, 138, 78, 0.52)'; ctx.lineWidth = h.width + 2.4;
+        ctx.beginPath(); ctx.moveTo(bx, by);
+        ctx.bezierCurveTo(mx - px * (cr + 7), my - py * (cr + 7), mx + px * 5, my + py * 5, ex + px * 11, ey + py * 11);
+        ctx.stroke();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = h.width * 0.86; ctx.stroke();
+        ctx.fillStyle = 'rgba(99, 212, 140, 0.9)';
+        ctx.beginPath(); ctx.arc(bx, by, 4.2, 0, Math.PI * 2); ctx.fill();
+      }
+
+      if (h.kind === 'gold') {
+        const frac = Math.max(0, (h.lifeLeft ?? 10) / 10);
+        const blink = h.lifeLeft !== null && h.lifeLeft < 3 ? (Math.sin(now * 0.02) > 0 ? 1 : 0.3) : 1;
+        ctx.save(); ctx.globalAlpha = blink;
+        ctx.strokeStyle = h.lifeLeft < 3 ? '#e45c3a' : '#f5b92a'; ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.arc(h.x, h.y, 13, -Math.PI / 2, -Math.PI / 2 + frac * Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = 'rgba(255,240,140,0.95)';
+        ctx.beginPath(); ctx.arc(ex, ey, 3 + Math.sin(now * 0.007 + h.phase) * 1.4, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+      if (isGrabbed && pull > 0.05) {
+        ctx.strokeStyle = pull > 0.8 ? '#e45c3a' : 'rgba(255,255,255,0.9)'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(h.x, h.y, 18, -Math.PI / 2, -Math.PI / 2 + Math.min(1, pull) * Math.PI * 2); ctx.stroke();
+      }
+    }
+  }
+
+  function drawActiveTool() {
+    if (!playing || cursor.x < 0) return;
+    ctx.save();
+    ctx.translate(cursor.x + Math.sin(cursor.recoil * Math.PI) * 14, cursor.y - Math.sin(cursor.recoil * Math.PI) * 18);
+    ctx.strokeStyle = cursor.pinched ? 'rgba(228,92,58,0.95)' : 'rgba(255,255,255,0.92)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(0, 0, cursor.pinched ? 7 : 12, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = cursor.pinched ? '#e45c3a' : 'rgba(228,92,58,0.85)'; ctx.beginPath(); ctx.arc(0, 0, 2.6, 0, Math.PI * 2); ctx.fill();
+    if (cursor.holdTimer > 0 && currentTool !== 'scissor') {
+      ctx.strokeStyle = cursor.holdingHairColor || '#fff'; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(-8, 12, -4, 26); ctx.stroke();
+    }
+    if (currentTool !== 'finger') {
+      ctx.rotate(-0.68);
+      const isPoint = false, closed = cursor.pinched, gap = closed ? 1.0 : 9.0, tipW = 4.5;
+      ctx.strokeStyle = 'rgba(30,16,8,0.36)'; ctx.lineWidth = 7.5; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(4, gap + 7); ctx.lineTo(82, 16); ctx.moveTo(4, -gap + 7); ctx.lineTo(82, 6); ctx.stroke();
+      ctx.strokeStyle = '#1f252b'; ctx.lineWidth = 8.4; ctx.lineCap = 'butt';
+      ctx.beginPath(); ctx.moveTo(0, gap); ctx.quadraticCurveTo(42, gap * 0.9, 86, 6);
+      ctx.moveTo(0, -gap); ctx.quadraticCurveTo(42, -gap * 0.9, 86, -1); ctx.stroke();
+      const gL = ctx.createLinearGradient(0, 0, 82, 12);
+      const gU = ctx.createLinearGradient(0, -10, 82, 2);
+      const pal = (TOOLS[currentTool] && TOOLS[currentTool].pal) || ['#8d99a4','#dce4eb','#7a8590','#cfd8e0','#ffffff','#9aa6b2'];
+      gL.addColorStop(0, pal[0]); gL.addColorStop(0.5, pal[1]); gL.addColorStop(1, pal[2]);
+      gU.addColorStop(0, pal[3]); gU.addColorStop(0.45, pal[4]); gU.addColorStop(1, pal[5]);
+      ctx.strokeStyle = gL; ctx.lineWidth = 5.6; ctx.beginPath(); ctx.moveTo(0, gap); ctx.quadraticCurveTo(42, gap * 0.9, 86, 6); ctx.stroke();
+      ctx.strokeStyle = gU; ctx.lineWidth = 5.6; ctx.beginPath(); ctx.moveTo(0, -gap); ctx.quadraticCurveTo(42, -gap * 0.9, 86, -1); ctx.stroke();
+      ctx.fillStyle = closed ? '#fff' : '#eef3f7'; ctx.beginPath();
+      if (isPoint) { ctx.moveTo(-4, 0); ctx.lineTo(6, -gap - 1); ctx.lineTo(6, gap + 1); } else ctx.rect(-3, -gap - 2.6, tipW + 2, (gap + 2.6) * 2);
+      ctx.fill();
+    } else if (currentTool === 'finger') {
+      ctx.rotate(-0.5); const sp = cursor.pinched ? 3 : 10;
+      ctx.fillStyle = 'rgba(28,16,8,0.22)'; ctx.beginPath(); ctx.ellipse(26, 7, 24, 13, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#d49d7d'; ctx.lineWidth = 14; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(4, sp); ctx.lineTo(44, sp + 8); ctx.stroke();
+      ctx.strokeStyle = '#f2c8ad'; ctx.lineWidth = 14; ctx.beginPath(); ctx.moveTo(4, -sp); ctx.lineTo(46, -sp - 5); ctx.stroke();
+      ctx.fillStyle = '#fff1ea'; ctx.beginPath(); ctx.ellipse(4, -sp, 5, 4, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(4, sp, 5, 4, 0, 0, Math.PI * 2); ctx.fill();
+    } else if (currentTool === 'scissor') {
+      ctx.rotate(-0.55); const op = 0.28 * (1 - Math.sin(cursor.snipAnim * Math.PI)); ctx.lineCap = 'round';
+      ctx.save(); ctx.rotate(-op); ctx.strokeStyle = '#eef3f7'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(-10, 0); ctx.lineTo(30, 0); ctx.stroke();
+      ctx.strokeStyle = '#e45c3a'; ctx.lineWidth = 4.2; ctx.beginPath(); ctx.arc(40, -9, 8.5, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+      ctx.save(); ctx.rotate(op); ctx.strokeStyle = '#aab6c0'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(-10, 0); ctx.lineTo(30, 0); ctx.stroke();
+      ctx.strokeStyle = '#e45c3a'; ctx.lineWidth = 4.2; ctx.beginPath(); ctx.arc(40, 9, 8.5, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+      ctx.fillStyle = '#2c343b'; ctx.beginPath(); ctx.arc(15, 0, 3, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawMinimap() {
+    if (!zoomOn || !playing) return;
+    const mw = minimap.width, mh = minimap.height;
+    mctx.clearRect(0, 0, mw, mh);
+    mctx.fillStyle = '#d9b595';
+    mctx.fillRect(0, 0, mw, mh);
+
+    // Subtle scalp parting hint
+    if (activeArea() === 'crown') {
+      mctx.strokeStyle = 'rgba(110,70,48,0.35)'; mctx.lineWidth = 3;
+      mctx.beginPath(); mctx.moveTo(mw * 0.5, 0); mctx.lineTo(mw * 0.5, mh); mctx.stroke();
+    }
+    // Dots for white/gold hairs so you can hunt corners!
+    for (const h of whiteHairs) {
+      mctx.fillStyle = h.kind === 'glint' && h.revealed ? '#ff3b30' : h.kind === 'rare' && h.rare ? h.rare.color : h.kind === 'twin' ? '#49c97a' : h.kind === 'gold' ? '#ffd34d' : '#ffffff';
+      mctx.beginPath();
+      mctx.arc((h.x / Math.max(1, W)) * mw, (h.y / Math.max(1, H)) * mh, (h.kind === 'rare' || h.kind === 'twin') ? 3.5 : h.kind === 'gold' ? 3.2 : 2.1, 0, Math.PI * 2);
+      mctx.fill();
+    }
+    // Current tweezer tip marker
+    const tw = screenToWorld(cursor.x, cursor.y);
+    mctx.fillStyle = '#2b1d17';
+    mctx.beginPath(); mctx.arc((tw.x / Math.max(1, W)) * mw, (tw.y / Math.max(1, H)) * mh, 2.5, 0, Math.PI * 2); mctx.fill();
+
+    // Active zoomed viewport rectangle
+    const vw = (W / currentZoom) / Math.max(1, W) * mw;
+    const vh = (H / currentZoom) / Math.max(1, H) * mh;
+    const vx = (camX / Math.max(1, W)) * mw - vw * 0.5;
+    const vy = (camY / Math.max(1, H)) * mh - vh * 0.5;
+    mctx.strokeStyle = '#e45c3a'; mctx.lineWidth = 2.2;
+    mctx.fillStyle = 'rgba(228,92,58,0.14)';
+    mctx.fillRect(vx, vy, vw, vh);
+    mctx.strokeRect(vx, vy, vw, vh);
+  }
+
+  let lastT = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+    const targetZ = zoomOn ? 1.85 : 1;
+    currentZoom += (targetZ - currentZoom) * Math.min(1, dt * 8);
+    camX += (targetCamX - camX) * Math.min(1, dt * 10);
+    camY += (targetCamY - camY) * Math.min(1, dt * 10);
+    if (cursor.recoil > 0) cursor.recoil = Math.max(0, cursor.recoil - dt * 6);
+    if (cursor.snipAnim > 0) cursor.snipAnim = Math.max(0, cursor.snipAnim - dt * 7);
+    if (cursor.holdTimer > 0) cursor.holdTimer = Math.max(0, cursor.holdTimer - dt);
+    if (playing) {
+      elapsedTime += dt;
+      if (mode === 'time') {
+        timeLeft = Math.max(0, timeLeft - dt);
+        const secCeil = Math.ceil(timeLeft);
+        timerVal.textContent = `${secCeil}초`;
+        if (timeLeft > 0 && timeLeft <= 10.0) {
+          if (secCeil !== lastFinalSec) {
+            lastFinalSec = secCeil;
+            finalCd.textContent = secCeil;
+            finalCd.classList.add('show');
+            finalCd.classList.remove('pop');
+            void finalCd.offsetWidth;
+            finalCd.classList.add('pop');
+            playCountBeep(secCeil <= 3 ? 880 : 620, 0.08);
+            vibe(secCeil <= 3 ? 18 : 10);
+          }
+        } else if (lastFinalSec !== -1) {
+          lastFinalSec = -1;
+          finalCd.classList.remove('show');
+        }
+        if (blackStage < 1 && elapsedTime >= 60) {
+          blackStage = 1;
+          const target = Math.round(baseBlackCount * 1.2);
+          const add = Math.max(0, target - blackHairs.length);
+          for (let i = 0; i < add; i++) blackHairs.push(createBlackHair());
+          floatTexts.push({ x: W * 0.5, y: H * 0.34, vy: -36, text: '⚠️ 1분 돌파! 검은 머리 1.2배!', color: '#d93829', size: 21, life: 1.8 });
+          vibe([22, 16]);
+        } else if (blackStage < 2 && elapsedTime >= 80) {
+          blackStage = 2;
+          const target = Math.round(baseBlackCount * 1.3);
+          const add = Math.max(0, target - blackHairs.length);
+          for (let i = 0; i < add; i++) blackHairs.push(createBlackHair());
+          floatTexts.push({ x: W * 0.5, y: H * 0.34, vy: -36, text: '⚠️ 1분 20초! 검은 머리 1.3배!', color: '#c02418', size: 22, life: 2.0 });
+          vibe([28, 18, 22]);
+        } else if (blackStage < 3 && elapsedTime >= 90) {
+          blackStage = 3;
+          const target = Math.round(baseBlackCount * 1.4);
+          const add = Math.max(0, target - blackHairs.length);
+          for (let i = 0; i < add; i++) blackHairs.push(createBlackHair());
+          floatTexts.push({ x: W * 0.5, y: H * 0.34, vy: -36, text: '⚠️ 1분 30초! 검은 머리 1.4배!', color: '#9e1910', size: 23, life: 2.1 });
+          vibe([32, 18, 28]);
+        }
+        if (timeLeft <= 0) endTimeMode();
+      }
+      if (combo > 0) { comboTimer -= dt; if (comboTimer <= 0) { combo = 0; comboPill.classList.remove('show'); } }
+      if (feverLeft > 0) {
+        feverLeft = Math.max(0, feverLeft - dt);
+        if (feverLeft <= 0) feverBanner.classList.remove('show');
+      }
+      // Golden & Rare hair 10-second expiration timer
+      for (let i = whiteHairs.length - 1; i >= 0; i--) {
+        const gh = whiteHairs[i];
+        if ((gh.kind === 'gold' || gh.kind === 'rare') && gh.lifeLeft !== null) {
+          gh.lifeLeft -= dt;
+          if (gh.lifeLeft <= 0) {
+            if (grabbed === gh) { grabbed = null; grabType = null; cursor.pinched = false; }
+            floatTexts.push({ x: gh.x, y: gh.y - 12, vy: -40, text: gh.kind === 'rare' ? '특이새치 놓쳤다!' : '황금 놓쳤다!', color: '#b87600', size: 15, life: 0.9 });
+            whiteHairs.splice(i, 1);
+            setTimeout(() => spawnWhiteHair(), 450);
+          }
+        }
+      }
+    }
+    if (shakeTime > 0) shakeTime = Math.max(0, shakeTime - dt);
+    if (redFlash > 0) redFlash = Math.max(0, redFlash - dt * 1.8);
+
+    ctx.clearRect(0, 0, W, H); ctx.save();
+    if (shakeTime > 0) ctx.translate(rand(-shakeTime * 22, shakeTime * 22), rand(-shakeTime * 22, shakeTime * 22));
+    if (Math.abs(currentZoom - 1) > 0.001) { ctx.translate(W * 0.5, H * 0.5); ctx.scale(currentZoom, currentZoom); ctx.translate(-camX, -camY); }
+    drawScalp(); drawBlackHairs(now); drawWhiteHairs(now);
+    for (let i = flyingHairs.length - 1; i >= 0; i--) {
+      const f = flyingHairs[i]; f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 480 * dt; f.rot += f.vrot * dt; f.life -= dt * 1.25;
+      if (f.life <= 0) { flyingHairs.splice(i, 1); continue; }
+      ctx.save(); ctx.globalAlpha = Math.max(0, f.life); ctx.translate(f.x, f.y); ctx.rotate(f.rot);
+      ctx.strokeStyle = f.kind === 'gold' ? '#ffd34d' : '#fff'; ctx.lineWidth = f.width; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-f.len * 0.4, 0); ctx.quadraticCurveTo(0, 12, f.len * 0.4, -4); ctx.stroke();
+      if (f.hasRoot) { ctx.fillStyle = '#fffaf3'; ctx.beginPath(); ctx.arc(-f.len * 0.4, 0, 2.8, 0, Math.PI * 2); ctx.fill(); }
+      ctx.restore();
+    }
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i]; p.life -= dt * 2.1;
+      if (p.life <= 0) { particles.splice(i, 1); continue; }
+      ctx.save(); ctx.globalAlpha = Math.max(0, p.life); p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 180 * dt;
+      ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    }
+    for (let i = floatTexts.length - 1; i >= 0; i--) {
+      const t = floatTexts[i]; t.y += t.vy * dt; t.vy *= 0.94; t.life -= dt * 1.4;
+      if (t.life <= 0) { floatTexts.splice(i, 1); continue; }
+      ctx.save(); ctx.globalAlpha = Math.max(0, t.life);
+      ctx.font = `700 ${t.size}px "Jua", "Pretendard", sans-serif`; ctx.textAlign = 'center';
+      ctx.strokeStyle = '#fff9f2'; ctx.lineWidth = 5; ctx.strokeText(t.text, t.x, t.y);
+      ctx.fillStyle = t.color; ctx.fillText(t.text, t.x, t.y); ctx.restore();
+    }
+    ctx.restore();
+    if (redFlash > 0) { ctx.fillStyle = `rgba(217,56,41,${redFlash * 0.25})`; ctx.fillRect(0, 0, W, H); }
+    drawActiveTool();
+    drawMinimap();
+    requestAnimationFrame(loop);
+  }
+
+  window.addEventListener('resize', resize);
+
+  // === BUILT-IN KO / EN / ZH LANGUAGE SWITCHER ===
+  const I18N = {
+    ko: {
+      title: '흰머리 쏙쏙',
+      tut: '❓ 튜토리얼',
+      descTime: '<strong>1분 도전</strong>은 제한 시간 안에 최고 기록에 도전하는 모드예요!<br>(5콤보+ <strong>+1초</strong> · 특이새치 <strong>+3초</strong> · 쌍둥이 <strong>+5초</strong> · 검은 머리 3연속 종료)',
+      descChill: '<strong>무한 모드</strong>는 점수를 쌓아 <strong>총 24종 도구</strong>를 모으는 모드예요!<br>(<strong>500점</strong> 사선 · <strong>1,000점</strong> 황금 · 그 뒤 핀셋은 <strong>?</strong> 비밀!)',
+      rules: ['긴 +1', '짧은 +2', '황금 +3', '쌍둥이 왕새치 +5', '특이새치 +4~25', '검은 머리 -1'],
+      bestChill: '무한 최고', bestTime: '1분 최고', unit: '점',
+      btnTime: '⏱️ 1분 도전', btnTimeFirst: '⏱️ 1분 도전 시작!',
+      btnChill: '♾️ 무한 모드 시작 (아이템 모으기)',
+      dexBtn: (n, t) => t ? `📖 새치 도감 (${n}/100) · ${t}` : `📖 새치 도감 (${n}/100)`,
+      toolDexBtn: (u, all) => `핀셋 도감 (${u}/${all})`,
+      hofBtn: '🏆 명예의 전당', shareBtn: '👥 친구 초대하기',
+      grab: '집기', holdPull: '누른 채 당기기!', zoomIn: '확대', zoomOut: '축소',
+      startShout: '흰머리 뽑기 시작!',
+      tutSteps: [
+        { title: '1. 이렇게 뽑아요!', desc: '① 오른손: 빈 화면을 밀어서 핀셋을 새치 위에 놓기\n② 왼손: [집기] 버튼을 꾹 누르기\n③ 당기기: 누른 채로 쭉 당기면 뽀옥!\n• 쌍둥이 왕새치·특이새치는 일반보다 길~게 당겨야 해요!' },
+        { title: '2. 머리카락별 점수', desc: '• 긴 흰머리: +1점 / 짧은 흰머리: +2점\n• 황금: +3점\n• 쌍둥이 왕새치: +5점 (1분 도전 +5초!!)\n• 특이새치(100종 도감): +4~25점 (1분 도전 +3초!)\n• 검은 머리: -1점 (3번 연속 뽑으면 종료!)' },
+        { title: '3. 1분 도전 & 콤보 룰', desc: '• 3.5초 안에 연속 뽑으면 콤보 UP! (5콤보+ 매번 +1초!)\n• 5콤보마다 5초간 피버 타임 (황금·쌍둥이 2배)\n• 1분(1.2배) → 1분 20초(1.3배) → 1분 30초(1.4배) 검은 머리 증가!\n• 1분 20초 뒤엔 집으면 검어지는 [가짜 흰머리] 등장 · 종료 10초 전 카운트다운!' },
+        { title: '4. 100종 도감 & 총 24종 핀셋!', desc: '• 황금·특이새치(1%~0.001%)는 10초 안에 뽑아야 해요!\n• 도감 10종 모을 때마다 멋진 전문가 칭호 획득!\n• 무한 모드: 500점 사선 · 1,000점 황금 · 그 뒤 21종 핀셋은 [???] 비밀!\n  (해금한 핀셋은 1분 도전에서도 같이 쓸 수 있어요)' }
+      ]
+    },
+    en: {
+      title: 'Gray Hair Pop',
+      tut: '❓ Guide',
+      descTime: '<strong>1-Min Rush</strong>: Beat your best before time runs out!<br>(5+ combo <strong>+1s</strong> · Rare <strong>+3s</strong> · Twin <strong>+5s</strong> · 3 black in a row = KO)',
+      descChill: '<strong>Endless</strong>: Stack points to unlock <strong>24 tools</strong>!<br>(<strong>500</strong> Slant · <strong>1,000</strong> Gold · 21 more are <strong>?</strong> secret!)',
+      rules: ['Long +1', 'Short +2', 'Gold +3', 'Twin King +5', 'Rare +4~25', 'Black -1'],
+      bestChill: 'Endless Best', bestTime: '1-Min Best', unit: ' pts',
+      btnTime: '⏱️ 1-Min Rush', btnTimeFirst: '⏱️ Start 1-Min Rush!',
+      btnChill: '♾️ Start Endless (Unlock Tools)',
+      dexBtn: (n) => `📖 Rare Hair Dex (${n}/100)`,
+      toolDexBtn: (u, all) => `Tweezer Dex (${u}/${all})`,
+      hofBtn: '🏆 Hall of Fame', shareBtn: '👥 Invite Friends',
+      grab: 'Grab', holdPull: 'Hold & Pull!', zoomIn: 'Zoom', zoomOut: 'Back',
+      startShout: 'GO! PLUCK!',
+      tutSteps: [
+        { title: '1. How to Play', desc: '① Right thumb: Slide anywhere to aim tweezers\n② Left thumb: Hold [Grab]\n③ Pull: Keep holding and drag to POP!\n• Twin Kings & Rare hairs need a LONGER pull!' },
+        { title: '2. Scoring', desc: '• Long White: +1 / Short White: +2\n• Gold: +3\n• Twin King: +5 (+5s in 1-Min Rush!)\n• Rare Hair (100 species): +4~25 (+3s!)\n• Black Hair: -1 (3 in a row ends the run!)' },
+        { title: '3. Rush & Combos', desc: '• Pluck within 3.5s to build combos (5+ = +1s each!)\n• Every 5 combos: 5s Fever (2x Gold & Twin)\n• Black hairs multiply at 1:00 (1.2x), 1:20 (1.3x), 1:30 (1.4x)!\n• After 1:20 fake silver hairs turn black when grabbed! Final 10s countdown!' },
+        { title: '4. 100 Rare & 24 Tools', desc: '• Gold & Rare hairs (1% to 0.001%) vanish in 10s!\n• Every 10 species unlocks an Expert Title!\n• Endless unlocks: 500 Slant · 1,000 Gold · 21 secret [???] tools!\n  (Shared across both modes!)' }
+      ]
+    },
+    zh: {
+      title: '拔白发大师',
+      tut: '❓ 教程',
+      descTime: '<strong>1分钟挑战</strong>：倒计时内冲击最高分！<br>(5连击+ <strong>+1秒</strong> · 稀有 <strong>+3秒</strong> · 双生王 <strong>+5秒</strong> · 连拔3根黑发结束)',
+      descChill: '<strong>无尽模式</strong>：攒分收集<strong>共24种工具</strong>！<br>(<strong>500分</strong>斜口 · <strong>1,000分</strong>黄金 · 后面21种为<strong>?</strong>神秘款!)',
+      rules: ['长白 +1', '短白 +2', '黄金 +3', '双生王 +5', '稀有 +4~25', '黑发 -1'],
+      bestChill: '无尽最高', bestTime: '1分钟最高', unit: '分',
+      btnTime: '⏱️ 1分钟挑战', btnTimeFirst: '⏱️ 开始1分钟挑战！',
+      btnChill: '♾️ 无尽模式（收集工具）',
+      dexBtn: (n) => `📖 稀有白发图鉴 (${n}/100)`,
+      toolDexBtn: (u, all) => `镊子图鉴 (${u}/${all})`,
+      hofBtn: '🏆 排行榜', shareBtn: '👥 邀请好友',
+      grab: '夹住', holdPull: '按住拔出！', zoomIn: '放大', zoomOut: '缩小',
+      startShout: '开始拔白发！',
+      tutSteps: [
+        { title: '1. 操作方法', desc: '① 右手：滑动屏幕将镊子对准白发\n② 左手：按住【夹住】按钮\n③ 拔出：按住往外拉就“啵”一声拔出来！\n• 双生王和稀有白发需要拉得更长哦！' },
+        { title: '2. 得分规则', desc: '• 长白发：+1分 / 短白发：+2分\n• 黄金：+3分\n• 双生王：+5分（1分钟模式 +5秒！）\n• 稀有白发（100种图鉴）：+4~25分（+3秒！）\n• 黑发：-1分（连续3根直接结束！）' },
+        { title: '3. 连击与难度', desc: '• 3.5秒内连续拔出可叠连击（5连击+每次+1秒！）\n• 每5连击触发5秒狂热（黄金/双生2倍）\n• 1分钟(1.2倍)→1分20秒(1.3倍)→1分30秒(1.4倍)黑发变多！\n• 1分20秒后会出现一夹就变黑的【假白发】！最后10秒倒计时！' },
+        { title: '4. 100图鉴与24种镊子', desc: '• 黄金/稀有白发(1%~0.001%)10秒内不拔会消失！\n• 每收集10种获得专属专家称号！\n• 无尽解锁：500斜口 · 1,000黄金 · 其余21种为[???]神秘款！' }
+      ]
+    },
+    ja: {
+      title: '白髪スポッと',
+      tut: '❓ 遊び方',
+      descTime: '<strong>1分チャレンジ</strong>：制限時間内にハイスコアを目指そう！<br>(5コンボ+ <strong>+1秒</strong> · レア <strong>+3秒</strong> · 双子キング <strong>+5秒</strong> · 黒髪3連続で終了)',
+      descChill: '<strong>無限モード</strong>：スコアを貯めて<strong>全24種の道具</strong>を集めよう！<br>(<strong>500点</strong> 斜め · <strong>1,000点</strong> ゴールド · 残りの21種は<strong>?</strong>秘密!)',
+      rules: ['長白 +1', '短白 +2', 'ゴールド +3', '双子キング +5', 'レア +4~25', '黒髪 -1'],
+      bestChill: '無限ベスト', bestTime: '1分ベスト', unit: '点',
+      btnTime: '⏱️ 1分チャレンジ', btnTimeFirst: '⏱️ 1分チャレンジ開始！',
+      btnChill: '♾️ 無限モード開始（道具集め）',
+      dexBtn: (n) => `📖 レア白髪図鑑 (${n}/100)`,
+      toolDexBtn: (u, all) => `ピンセット図鑑 (${u}/${all})`,
+      hofBtn: '🏆 ランキング', shareBtn: '👥 友達を招待',
+      grab: 'つかむ', holdPull: '押したまま引く！', zoomIn: '拡大', zoomOut: '縮小',
+      startShout: '白髪抜きスタート！',
+      tutSteps: [
+        { title: '1. 操作方法', desc: '① 右手：画面をスライドして白髪に合わせる\n② 左手：[つかむ] ボタンを長押し\n③ 引く：押したまま引っ張るとスポッ！\n• 双子キング・レア白髪は長〜く引いてね！' },
+        { title: '2. スコア表', desc: '• 長い白髪：+1点 / 短い白髪：+2点\n• ゴールド：+3点\n• 双子キング：+5点（1分モード +5秒！）\n• レア白髪（100種）：+4~25点（+3秒！）\n• 黒髪：-1点（3連続でゲームオーバー！）' },
+        { title: '3. コンボ＆難易度', desc: '• 3.5秒以内の連続成功でコンボUP！（5コンボ+毎回+1秒）\n• 5コンボごとに5秒間フィーバー（金・双子2倍）\n• 1分(1.2倍)→1分20秒(1.3倍)→1分30秒(1.4倍)で黒髪増加！\n• 1分20秒以降はつかむと黒くなる【ニセ白髪】登場！残り10秒カウントダウン！' },
+        { title: '4. 100種図鑑＆24種ピンセット', desc: '• ゴールド・レア(1%~0.001%)は10秒以内に抜こう！\n• 10種集めるごとに専門家称号をGET！\n• 無限解放：500斜め · 1,000ゴールド · 他21種は[???]秘密！' }
+      ]
+    },
+    th: {
+      title: 'ถอนผมหงอกสุดฟิน',
+      tut: '❓ วิธีเล่น',
+      descTime: '<strong>โหมด 1 นาที</strong>: ทำคะแนนสูงสุดก่อนหมดเวลา!<br>(คอมโบ 5+ <strong>+1วิ</strong> · แรร์ <strong>+3วิ</strong> · แฝด <strong>+5วิ</strong> · ผมดำ 3 ครั้งติดแพ้)',
+      descChill: '<strong>โหมดไม่จำกัด</strong>: สะสมแต้มปลดล็อก<strong>แหนบ 24 แบบ</strong>!<br>(<strong>500</strong> ปากเฉียง · <strong>1,000</strong> ทองคำ · อีก 21 แบบเป็น<strong>?</strong>ความลับ!)',
+      rules: ['หงอกยาว +1', 'หงอกสั้น +2', 'ทอง +3', 'แฝด +5', 'แรร์ +4~25', 'ผมดำ -1'],
+      bestChill: 'สถิติไม่จำกัด', bestTime: 'สถิติ 1 นาที', unit: ' แต้ม',
+      btnTime: '⏱️ โหมด 1 นาที', btnTimeFirst: '⏱️ เริ่มโหมด 1 นาที!',
+      btnChill: '♾️ โหมดไม่จำกัด (เก็บแหนบ)',
+      dexBtn: (n) => `📖 สมุดสะสมหงอก (${n}/100)`,
+      toolDexBtn: (u, all) => `สมุดแหนบ (${u}/${all})`,
+      hofBtn: '🏆 อันดับ TOP 10', shareBtn: '👥 ชวนเพื่อน',
+      grab: 'หนีบ', holdPull: 'กดค้างแล้วดึง!', zoomIn: 'ซูม', zoomOut: 'ออก',
+      startShout: 'เริ่มถอนได้เลย!',
+      tutSteps: [
+        { title: '1. วิธีเล่นง่ายๆ', desc: '① มือขวา: เลื่อนจอให้แหนบตรงเส้นผมหงอก\n② มือซ้าย: กดปุ่ม [หนีบ] ค้างไว้\n③ ดึงออก: ลากออกมาให้ดังป๊อก!\n• ผมแฝดและผมแรร์ต้องดึงยาวกว่าปกติ!' },
+        { title: '2. คะแนน', desc: '• หงอกยาว: +1 / หงอกสั้น: +2\n• ผมทอง: +3\n• ผมแฝดคิง: +5 (+5 วิ ในโหมด 1 นาที!)\n• ผมแรร์ (100 แบบ): +4~25 (+3 วิ!)\n• ผมดำ: -1 (ถอนติดกัน 3 เส้นจบเกม!)' },
+        { title: '3. คอมโบ & ความยาก', desc: '• ถอนต่อเนื่องใน 3.5 วิ เพิ่มคอมโบ (5+ ได้ +1 วิ ทุกเส้น!)\n• ทุก 5 คอมโบ เปิด Fever 5 วิ (ทอง·แฝด x2)\n• ผมดำเพิ่มขึ้นที่ 1:00 (1.2x), 1:20 (1.3x), 1:30 (1.4x)\n• หลัง 1:20 มี [หงอกปลอม] หนีบแล้วเปลี่ยนเป็นสีดำ! นับถอยหลัง 10 วิสุดท้าย!' },
+        { title: '4. สมุด 100 แบบ & แหนบ 24 แบบ', desc: '• ผมทองและแรร์ (1%~0.001%) หายไปใน 10 วิ!\n• เก็บครบทุก 10 แบบได้ฉายาผู้เชี่ยวชาญ!\n• ปลดล็อก: 500 เฉียง · 1,000 ทอง · อีก 21 แบบ [???] ลับ!' }
+      ]
+    },
+    vi: {
+      title: 'Nhổ Tóc Bạc ASMR',
+      tut: '❓ Hướng dẫn',
+      descTime: '<strong>Thử thách 1 phút</strong>: Đạt điểm cao trước khi hết giờ!<br>(Combo 5+ <strong>+1s</strong> · Hiếm <strong>+3s</strong> · Đôi <strong>+5s</strong> · 3 tóc đen liên tiếp = thua)',
+      descChill: '<strong>Vô tận</strong>: Tích điểm mở khóa <strong>24 dụng cụ</strong>!<br>(<strong>500</strong> Xéo · <strong>1,000</strong> Vàng · 21 loại còn lại là <strong>?</strong> bí mật!)',
+      rules: ['Dài +1', 'Ngắn +2', 'Vàng +3', 'Vua Đôi +5', 'Hiếm +4~25', 'Đen -1'],
+      bestChill: 'Kỷ lục Vô tận', bestTime: 'Kỷ lục 1 phút', unit: ' đ',
+      btnTime: '⏱️ Thử thách 1 phút', btnTimeFirst: '⏱️ Chơi 1 phút ngay!',
+      btnChill: '♾️ Chế độ Vô tận (Mở nhíp)',
+      dexBtn: (n) => `📖 Bộ sưu tập tóc (${n}/100)`,
+      toolDexBtn: (u, all) => `Bộ nhíp (${u}/${all})`,
+      hofBtn: '🏆 Bảng xếp hạng', shareBtn: '👥 Mời bạn bè',
+      grab: 'Kẹp', holdPull: 'Giữ & Kéo!', zoomIn: 'Phóng', zoomOut: 'Thu',
+      startShout: 'BẮT ĐẦU NHỔ!',
+      tutSteps: [
+        { title: '1. Cách chơi', desc: '① Tay phải: Vuốt màn hình đưa nhíp vào sợi tóc bạc\n② Tay trái: Nhấn giữ nút [Kẹp]\n③ Kéo: Giữ và kéo mạnh để nghe tiếng BỘP!\n• Tóc Đôi & Tóc Hiếm cần kéo dài hơn!' },
+        { title: '2. Cách tính điểm', desc: '• Tóc bạc dài: +1 / ngắn: +2\n• Tóc vàng: +3\n• Vua Đôi: +5 (+5 giây ở chế độ 1 phút!)\n• Tóc hiếm (100 loại): +4~25 (+3 giây!)\n• Tóc đen: -1 (nhổ 3 lần liên tiếp thua ngay!)' },
+        { title: '3. Combo & Độ khó', desc: '• Nhổ trong 3.5s tăng combo (5+ được +1s mỗi lần!)\n• Mỗi 5 combo bật Fever 5s (Vàng & Đôi x2)\n• Tóc đen tăng lúc 1:00 (1.2x), 1:20 (1.3x), 1:30 (1.4x)\n• Sau 1:20 có [tóc giả] kẹp vào hóa đen! Đếm ngược 10s cuối!' },
+        { title: '4. 100 Tóc Hiếm & 24 Nhíp', desc: '• Tóc vàng & hiếm (1%~0.001%) biến mất sau 10s!\n• Mỗi 10 loại nhận danh hiệu Chuyên Gia!\n• Mở khóa: 500 Xéo · 1,000 Vàng · 21 loại [???] bí mật!' }
+      ]
+    },
+    id: {
+      title: 'Cabut Uban ASMR',
+      tut: '❓ Panduan',
+      descTime: '<strong>Tantangan 1 Menit</strong>: Kejar skor tertinggi sebelum waktu habis!<br>(Combo 5+ <strong>+1d</strong> · Langka <strong>+3d</strong> · Kembar <strong>+5d</strong> · 3 hitam beruntun = KO)',
+      descChill: '<strong>Mode Tanpa Batas</strong>: Kumpulkan skor untuk <strong>24 pinset</strong>!<br>(<strong>500</strong> Miring · <strong>1,000</strong> Emas · 21 lainnya <strong>?</strong> rahasia!)',
+      rules: ['Panjang +1', 'Pendek +2', 'Emas +3', 'Kembar +5', 'Langka +4~25', 'Hitam -1'],
+      bestChill: 'Rekor Santai', bestTime: 'Rekor 1 Menit', unit: ' poin',
+      btnTime: '⏱️ Tantangan 1 Menit', btnTimeFirst: '⏱️ Mulai 1 Menit!',
+      btnChill: '♾️ Mode Tanpa Batas',
+      dexBtn: (n) => `📖 Koleksi Uban (${n}/100)`,
+      toolDexBtn: (u, all) => `Koleksi Pinset (${u}/${all})`,
+      hofBtn: '🏆 Peringkat TOP 10', shareBtn: '👥 Ajak Teman',
+      grab: 'Jepit', holdPull: 'Tahan & Tarik!', zoomIn: 'Zoom', zoomOut: 'Kecil',
+      startShout: 'AYO CABUT!',
+      tutSteps: [
+        { title: '1. Cara Main', desc: '① Tangan kanan: Geser layar arahkan pinset ke uban\n② Tangan kiri: Tekan tahan tombol [Jepit]\n③ Tarik: Tahan lalu tarik sampai bunyi POP!\n• Uban Kembar & Langka butuh tarikan lebih panjang!' },
+        { title: '2. Skor', desc: '• Uban panjang: +1 / pendek: +2\n• Uban emas: +3\n• Raja Kembar: +5 (+5 detik di mode 1 menit!)\n• Uban langka (100 jenis): +4~25 (+3 detik!)\n• Rambut hitam: -1 (3 kali beruntun = selesai!)' },
+        { title: '3. Combo & Tantangan', desc: '• Cabut dalam 3.5 detik untuk combo (5+ dapat +1d!)\n• Tiap 5 combo aktifkan Fever 5d (Emas & Kembar 2x)\n• Rambut hitam naik di 1:00 (1.2x), 1:20 (1.3x), 1:30 (1.4x)\n• Setelah 1:20 muncul [uban palsu] yang berubah hitam! Hitung mundur 10d terakhir!' },
+        { title: '4. 100 Uban & 24 Pinset', desc: '• Emas & langka (1%~0.001%) hilang dalam 10 detik!\n• Tiap 10 jenis dapat gelar Ahli!\n• Buka: 500 Miring · 1,000 Emas · 21 pinset [???] rahasia!' }
+      ]
+    }
+  };
+  let curLang = ssGet('pluck_lang', '');
+  if (!I18N[curLang]) {
+    const nl = (navigator.language || '').toLowerCase();
+    curLang = nl.startsWith('zh') ? 'zh'
+      : nl.startsWith('ja') ? 'ja'
+      : nl.startsWith('th') ? 'th'
+      : nl.startsWith('vi') ? 'vi'
+      : nl.startsWith('id') ? 'id'
+      : nl.startsWith('en') ? 'en' : 'ko';
+  }
+  const LANG_SHORT = { ko: '🇰🇷 한국어', en: '🇺🇸 EN', zh: '🇨🇳 中文', ja: '🇯🇵 日本語', th: '🇹🇭 ไทย', vi: '🇻🇳 VI', id: '🇮🇩 ID' };
+  const langTrigger = document.getElementById('langTrigger');
+  const langDropdown = document.getElementById('langDropdown');
+  const langCurLabel = document.getElementById('langCurLabel');
+  if (langTrigger && langDropdown) {
+    langTrigger.addEventListener('click', (e) => {
+      e.stopPropagation();
+      langDropdown.classList.toggle('open');
+    });
+    document.addEventListener('click', () => langDropdown.classList.remove('open'));
+  }
+  const I18N_MODALS = {
+    ko: {
+      close: '닫기', next: '다음', toMenu: '메인메뉴로', retry: '다시 시도', retryTime: '⏱️ 1분 다시 시작',
+      tutAskTitle: '👋 처음 오셨나요?', tutAskDesc: '게임 방법을 10초 만에 볼 수 있어요.<br>튜토리얼을 진행할까요?',
+      tutAskYes: '튜토리얼 볼게요', tutAskNo: '건너뛰고 바로 할게요', tutHeader: '❓ 게임 방법',
+      dexHeader: '📖 새치 도감', toolDexHeader: '핀셋 도감',
+      shareHeader: '👥 친구 초대하기', shareSub: '아래 <strong>공유하기</strong> 버튼을 누르면 카톡·문자 등 원하는 앱으로 바로 보낼 수 있어요!',
+      shareGuide: '<div style="margin-bottom:4px;"><strong>내 점수 + Google Play 다운로드 링크</strong>가 한 번에 함께 전송돼요!</div>',
+      shareCopyGuide: '필요하면 위 초대 문구를 <strong>길게 눌러 복사</strong>할 수도 있어요.',
+      shareBtn: '📤 공유하기',
+      boardHeader: '🏆 명예의 전당', boardSub: '1~3등은 🥇🥈🥉 메달, 10등까지 올라가요!<br>같이 쓰는 친구들과 기록을 겨뤄 보세요.',
+      tabTime: '1분 도전', tabChill: '무한 모드', thRank: '순위', thNick: '닉네임', thScore: '점수',
+      nickPh: '내 닉네임 (예: 뽑기장인)', saveBest: '내 최고점 등록', saveRun: '기록 등록',
+      failHeader: '앗, 실패!', failScore: '현재 점수', bestScore: '최고 점수',
+      resHeader: '1분 끝!', resScore: '이번 점수', resBest: '1분 최고', openHof: '🏆 명예의 전당 보기 (TOP 10)'
+    },
+    en: {
+      close: 'Close', next: 'Next', toMenu: 'Main Menu', retry: 'Try Again', retryTime: '⏱️ Play 1-Min Again',
+      tutAskTitle: '👋 First Time?', tutAskDesc: 'Learn how to play in 10 seconds.<br>Want a quick guide?',
+      tutAskYes: 'Show Guide', tutAskNo: 'Skip & Play', tutHeader: '❓ How to Play',
+      dexHeader: '📖 Rare Hair Dex', toolDexHeader: 'Tweezer Dex',
+      shareHeader: '👥 Invite Friends', shareSub: 'Tap <strong>Share Now</strong> to send via WhatsApp, SMS, KakaoTalk, or any app!',
+      shareGuide: '<div style="margin-bottom:4px;">Your <strong>score + Google Play link</strong> are sent together!</div>',
+      shareCopyGuide: '<strong>Long-press the text above</strong> to copy and send it anywhere!',
+      shareBtn: '📤 Share Now',
+      boardHeader: '🏆 Hall of Fame', boardSub: 'Top 3 earn 🥇🥈🥉 medals! Top 10 ranked.<br>Compete with friends playing together.',
+      tabTime: '1-Min Rush', tabChill: 'Endless', thRank: 'Rank', thNick: 'Nickname', thScore: 'Score',
+      nickPh: 'Nickname (max 12 chars)', saveBest: 'Save Best', saveRun: 'Save Score',
+      failHeader: 'Oops! KO!', failScore: 'Score', bestScore: 'Best',
+      resHeader: "Time's Up!", resScore: 'Run Score', resBest: '1-Min Best', openHof: '🏆 View Hall of Fame (TOP 10)'
+    },
+    zh: {
+      close: '关闭', next: '下一步', toMenu: '返回主菜单', retry: '再来一次', retryTime: '⏱️ 再玩1分钟',
+      tutAskTitle: '👋 第一次来吗？', tutAskDesc: '10秒了解玩法。<br>要看新手教程吗？',
+      tutAskYes: '查看教程', tutAskNo: '跳过直接玩', tutHeader: '❓ 游戏教程',
+      dexHeader: '📖 稀有白发图鉴', toolDexHeader: '镊子图鉴',
+      shareHeader: '👥 邀请好友', shareSub: '点击下方<strong>立即分享</strong>，一键发给好友！',
+      shareGuide: '<div style="margin-bottom:4px;"><strong>你的得分 + Google Play 链接</strong>将一起发送！</div>',
+      shareCopyGuide: '<strong>长按上方文字复制</strong>后发到微信或短信！',
+      shareBtn: '📤 立即分享',
+      boardHeader: '🏆 排行榜', boardSub: '前3名获得 🥇🥈🥉 奖牌，前10名上榜！<br>快来和好友一较高下吧。',
+      tabTime: '1分钟挑战', tabChill: '无尽模式', thRank: '排名', thNick: '昵称', thScore: '得分',
+      nickPh: '输入昵称（最多12字）', saveBest: '登记最高分', saveRun: '登记得分',
+      failHeader: '哎呀，失败！', failScore: '本局得分', bestScore: '最高分',
+      resHeader: '时间到！', resScore: '本局得分', resBest: '1分钟最高', openHof: '🏆 查看排行榜 (TOP 10)'
+    },
+    ja: {
+      close: '閉じる', next: '次へ', toMenu: 'メニューへ', retry: 'もう一度', retryTime: '⏱️ もう1回（1分）',
+      tutAskTitle: '👋 はじめてですか？', tutAskDesc: '10秒でルールがわかります。<br>チュートリアルを見ますか？',
+      tutAskYes: 'ルールを見る', tutAskNo: 'スキップして遊ぶ', tutHeader: '❓ 遊び方',
+      dexHeader: '📖 レア白髪図鑑', toolDexHeader: 'ピンセット図鑑',
+      shareHeader: '👥 友達を招待', shareSub: '<strong>シェアする</strong>ボタンからLINE・SMSなどですぐ送れます！',
+      shareGuide: '<div style="margin-bottom:4px;"><strong>スコア + Google Playリンク</strong>が一緒に送信されます！</div>',
+      shareCopyGuide: '上の文章を<strong>長押ししてコピー</strong>して送ってね！',
+      shareBtn: '📤 シェアする',
+      boardHeader: '🏆 ランキング', boardSub: '1〜3位は 🥇🥈🥉 メダル、TOP 10掲載！<br>友達とスコアを競おう。',
+      tabTime: '1分チャレンジ', tabChill: '無限モード', thRank: '順位', thNick: 'ニックネーム', thScore: 'スコア',
+      nickPh: 'ニックネーム（12文字まで）', saveBest: 'ベスト登録', saveRun: 'スコア登録',
+      failHeader: '残念！失敗！', failScore: '今回の点', bestScore: 'ベスト',
+      resHeader: 'タイムアップ！', resScore: '今回の点', resBest: '1分ベスト', openHof: '🏆 ランキングを見る (TOP 10)'
+    },
+    th: {
+      close: 'ปิด', next: 'ถัดไป', toMenu: 'เมนูหลัก', retry: 'ลองใหม่', retryTime: '⏱️ เล่น 1 นาทีอีก',
+      tutAskTitle: '👋 เล่นครั้งแรกไหม?', tutAskDesc: 'เรียนรู้วิธีเล่นใน 10 วินาที<br>ดูวิธีเล่นไหม?',
+      tutAskYes: 'ดูวิธีเล่น', tutAskNo: 'ข้ามแล้วเล่นเลย', tutHeader: '❓ วิธีเล่น',
+      dexHeader: '📖 สมุดสะสมหงอก', toolDexHeader: 'สมุดแหนบ',
+      shareHeader: '👥 ชวนเพื่อน', shareSub: 'กด<strong>แชร์เลย</strong>เพื่อส่งทาง LINE, SMS หรือแอปอื่นได้ทันที!',
+      shareGuide: '<div style="margin-bottom:4px;">ส่ง<strong>คะแนน + ลิงก์ Google Play</strong> ไปพร้อมกัน!</div>',
+      shareCopyGuide: '<strong>กดค้างข้อความด้านบน</strong>เพื่อคัดลอกส่งได้เลย!',
+      shareBtn: '📤 แชร์เลย',
+      boardHeader: '🏆 อันดับ TOP 10', boardSub: 'อันดับ 1~3 รับเหรียญ 🥇🥈🥉<br>มาแข่งคะแนนกับเพื่อนๆ กัน!',
+      tabTime: 'โหมด 1 นาที', tabChill: 'ไม่จำกัด', thRank: 'อันดับ', thNick: 'ชื่อ', thScore: 'แต้ม',
+      nickPh: 'ชื่อเล่น (ไม่เกิน 12 ตัว)', saveBest: 'บันทึกสถิติ', saveRun: 'บันทึกคะแนน',
+      failHeader: 'โอ๊ะ แพ้แล้ว!', failScore: 'คะแนน', bestScore: 'สูงสุด',
+      resHeader: 'หมดเวลา!', resScore: 'คะแนนรอบนี้', resBest: 'สถิติ 1 นาที', openHof: '🏆 ดูอันดับ (TOP 10)'
+    },
+    vi: {
+      close: 'Đóng', next: 'Tiếp', toMenu: 'Menu chính', retry: 'Chơi lại', retryTime: '⏱️ Chơi lại 1 phút',
+      tutAskTitle: '👋 Lần đầu chơi?', tutAskDesc: 'Xem cách chơi trong 10 giây.<br>Bạn muốn xem hướng dẫn?',
+      tutAskYes: 'Xem hướng dẫn', tutAskNo: 'Bỏ qua & Chơi', tutHeader: '❓ Cách chơi',
+      dexHeader: '📖 Bộ sưu tập tóc', toolDexHeader: 'Bộ sưu tập nhíp',
+      shareHeader: '👥 Mời bạn bè', shareSub: 'Chạm <strong>Chia sẻ ngay</strong> để gửi qua Zalo, SMS, Messenger!',
+      shareGuide: '<div style="margin-bottom:4px;">Gửi kèm <strong>điểm số + link Google Play</strong> cùng lúc!</div>',
+      shareCopyGuide: '<strong>Nhấn giữ đoạn chữ trên</strong> để sao chép và gửi đi!',
+      shareBtn: '📤 Chia sẻ ngay',
+      boardHeader: '🏆 Bảng xếp hạng', boardSub: 'Top 3 nhận huy chương 🥇🥈🥉!<br>Đua điểm cùng bạn bè nào.',
+      tabTime: '1 phút', tabChill: 'Vô tận', thRank: 'Hạng', thNick: 'Tên', thScore: 'Điểm',
+      nickPh: 'Biệt danh (tối đa 12 ký tự)', saveBest: 'Lưu kỷ lục', saveRun: 'Lưu điểm',
+      failHeader: 'Ôi, thua rồi!', failScore: 'Điểm', bestScore: 'Cao nhất',
+      resHeader: 'Hết giờ!', resScore: 'Điểm ván này', resBest: 'Kỷ lục 1 phút', openHof: '🏆 Xem xếp hạng (TOP 10)'
+    },
+    id: {
+      close: 'Tutup', next: 'Lanjut', toMenu: 'Menu Utama', retry: 'Coba Lagi', retryTime: '⏱️ Main 1 Menit Lagi',
+      tutAskTitle: '👋 Baru Pertama?', tutAskDesc: 'Pelajari cara main dalam 10 detik.<br>Lihat panduan dulu?',
+      tutAskYes: 'Lihat Panduan', tutAskNo: 'Lewati & Main', tutHeader: '❓ Cara Main',
+      dexHeader: '📖 Koleksi Uban', toolDexHeader: 'Koleksi Pinset',
+      shareHeader: '👥 Ajak Teman', shareSub: 'Ketuk <strong>Bagikan Sekarang</strong> untuk kirim lewat WA, SMS, atau IG!',
+      shareGuide: '<div style="margin-bottom:4px;"><strong>Skor + tautan Google Play</strong> dikirim bersamaan!</div>',
+      shareCopyGuide: '<strong>Tekan tahan teks di atas</strong> untuk salin & kirim!',
+      shareBtn: '📤 Bagikan Sekarang',
+      boardHeader: '🏆 Peringkat TOP 10', boardSub: 'Top 3 raih medali 🥇🥈🥉!<br>Adu skor dengan temanmu.',
+      tabTime: '1 Menit', tabChill: 'Santai', thRank: 'No', thNick: 'Nama', thScore: 'Skor',
+      nickPh: 'Nama panggilan (maks 12)', saveBest: 'Simpan Rekor', saveRun: 'Simpan Skor',
+      failHeader: 'Yah, Kalah!', failScore: 'Skor', bestScore: 'Terbaik',
+      resHeader: 'Waktu Habis!', resScore: 'Skor Ini', resBest: 'Rekor 1 Menit', openHof: '🏆 Lihat Peringkat (TOP 10)'
+    }
+  };
+  function applyLang() {
+    const L = I18N[curLang] || I18N.ko;
+    const M = I18N_MODALS[curLang] || I18N_MODALS.ko;
+    const setT = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+    const setH = (id, v) => { const e = document.getElementById(id); if (e) e.innerHTML = v; };
+    setT('tutAskTitle', M.tutAskTitle); setH('tutAskDesc', M.tutAskDesc);
+    setT('tutAskYesBtn', M.tutAskYes); setT('tutAskNoBtn', M.tutAskNo);
+    setT('tutHeader', M.tutHeader); setT('tutNextBtn', M.next); setT('tutSkipBtn', M.close);
+    setT('dexHeader', M.dexHeader); setT('closeDexBtn', M.close);
+    setT('toolDexHeader', M.toolDexHeader); setT('closeToolDexBtn', M.close);
+    setT('shareHeader', M.shareHeader); setH('shareSub', M.shareSub);
+    setH('shareGuideBox', M.shareGuide); setH('shareCopyGuide', M.shareCopyGuide);
+    setT('nativeShareBtn', M.shareBtn); setT('closeShareBtn', M.close);
+    if (shareMsgBox) shareMsgBox.textContent = buildShareText();
+    setT('boardHeader', M.boardHeader); setH('boardSub', M.boardSub);
+    setT('hofTabTime', M.tabTime); setT('hofTabChill', M.tabChill);
+    setT('sbThRank', M.thRank); setT('sbThNick', M.thNick); setT('sbThScore', M.thScore);
+    const bni = document.getElementById('boardNickInput'); if (bni) bni.placeholder = M.nickPh;
+    const rni = document.getElementById('resNickInput'); if (rni) rni.placeholder = M.nickPh;
+    setT('boardSaveBtn', M.saveBest); setT('resSaveBtn', M.saveRun);
+    setT('boardRetryTimeBtn', M.retryTime); setT('boardToMenuBtn', M.toMenu); setT('closeBoardBtn', M.close);
+    setT('failHeader', M.failHeader); setT('failScoreLabel', M.failScore); setT('failBestLabel', M.bestScore);
+    setT('failRetryBtn', M.retry); setT('failMenuBtn', M.toMenu);
+    setT('resHeader', M.resHeader); setT('resScoreLabel', M.resScore); setT('resBestLabel', M.resBest);
+    setT('openHofFromResBtn', M.openHof);
+    if (langCurLabel) langCurLabel.textContent = LANG_SHORT[curLang] || '🇰🇷 한국어';
+    document.querySelectorAll('.lang-btn').forEach(b => b.classList.toggle('active', b.dataset.lang === curLang));
+    const elT = document.getElementById('menuTitle'); if (elT) elT.textContent = L.title;
+    const elTut = document.getElementById('menuTutBtn'); if (elTut) elTut.textContent = L.tut;
+    const elDT = document.getElementById('menuDescTime'); if (elDT) elDT.innerHTML = L.descTime;
+    const elDC = document.getElementById('menuDescChill'); if (elDC) elDC.innerHTML = L.descChill;
+    const chips = document.querySelectorAll('#menuRuleRow .rule-chip');
+    L.rules.forEach((txt, i) => { if (chips[i]) chips[i].textContent = txt; });
+    const elBL = document.getElementById('menuBackBestLabel'); if (elBL) elBL.textContent = L.bestChill;
+    const elTL = document.getElementById('menuTimeBestLabel'); if (elTL) elTL.textContent = L.bestTime;
+    menuBackBest.textContent = `${readBest('hard', 'back', 'chill')}${L.unit}`;
+    menuTimeBest.textContent = `${readBest('hard', 'back', 'time')}${L.unit}`;
+    const unlockedInf = ssGet('pluck_played_30s', '') === '1';
+    menuTimeBtn.textContent = unlockedInf ? L.btnTime : L.btnTimeFirst;
+    menuBackBtn.textContent = L.btnChill;
+    const dexFound = countDexFound();
+    const dexTitle = getDexTitleInfo(dexFound).current;
+    menuDexBtn.textContent = L.dexBtn(dexFound, dexTitle ? dexTitle.name : '');
+    const tKeys = Object.keys(TOOLS), mb = getMaxBest();
+    const uCount = tKeys.filter(k => mb >= TOOLS[k].minPts).length;
+    if (menuToolDexBtn) menuToolDexBtn.innerHTML = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" style="vertical-align:middle;flex-shrink:0;"><path d="M4 18 L18 5"/><path d="M7 21 L20 7"/><path d="M18 5 L20 7"/></svg><span>${L.toolDexBtn(uCount, tKeys.length)}</span>`;
+    const elHof = document.getElementById('menuHofBtn'); if (elHof) elHof.textContent = L.hofBtn;
+    const elSh = document.getElementById('menuShareBtn'); if (elSh) elSh.textContent = L.shareBtn;
+    if (pinchText) pinchText.textContent = L.grab;
+    if (pinchSub) pinchSub.textContent = L.holdPull;
+    if (zoomLabel) zoomLabel.textContent = zoomOn ? L.zoomOut : L.zoomIn;
+    if (Array.isArray(TUT_STEPS) && L.tutSteps) {
+      L.tutSteps.forEach((s, i) => { if (TUT_STEPS[i]) { TUT_STEPS[i].title = s.title; TUT_STEPS[i].desc = s.desc; } });
+    }
+  }
+  document.querySelectorAll('.lang-btn').forEach(b => b.addEventListener('click', (e) => {
+    e.stopPropagation();
+    curLang = b.dataset.lang;
+    ssSet('pluck_lang', curLang);
+    if (langDropdown) langDropdown.classList.remove('open');
+    applyLang();
+    playGrabSound(false); vibe(6);
+  }));
+  const _origRefreshUI = refreshUI;
+  refreshUI = function() { _origRefreshUI(); applyLang(); };
+
+  resize(); refreshUI(); requestAnimationFrame(loop);
+  if (ssGet('pluck_tut_seen', '') !== '1') {
+    tutAskOverlay.classList.remove('hidden');
+  }
+
+  // ===== Google AdMob Bridge (ready for Android .aab build) =====
+  // Set enabled: true only when actual AdMob SDK (Capacitor / Android Bridge) is wired in.
+  window.AdBridge = {
+    enabled: false,
+    bannerUnitId: '',
+    rewardedUnitId: '',
+    init(opts = {}) {
+      Object.assign(this, opts);
+      if (this.enabled) {
+        document.body.classList.add('ads-banner-on');
+        const b1 = document.getElementById('failAdReviveBtn');
+        const b2 = document.getElementById('resAdExtraTimeBtn');
+        if (b1) b1.classList.remove('hidden');
+        if (b2) b2.classList.remove('hidden');
+      }
+    },
+    showRewarded(placement, onReward) {
+      if (!this.enabled) return;
+      if (window.AndroidAdMob && typeof window.AndroidAdMob.showRewarded === 'function') {
+        window._adRewardCb = onReward;
+        window.AndroidAdMob.showRewarded(placement, this.rewardedUnitId);
+      }
+    },
+    onNativeRewardGranted() {
+      if (typeof window._adRewardCb === 'function') {
+        const cb = window._adRewardCb; window._adRewardCb = null; cb();
+      }
+    }
+  };
+  const failAdReviveBtn = document.getElementById('failAdReviveBtn');
+  if (failAdReviveBtn) {
+    failAdReviveBtn.addEventListener('click', () => {
+      window.AdBridge.showRewarded('revive', () => {
+        failOverlay.classList.add('hidden');
+        playing = true;
+        if (typeof blackStreak !== 'undefined') blackStreak = 0;
+        if (mode === 'time') timeLeft = Math.max(timeLeft, 10);
+        refreshUI();
+      });
+    });
+  }
+  const resAdExtraTimeBtn = document.getElementById('resAdExtraTimeBtn');
+  if (resAdExtraTimeBtn) {
+    resAdExtraTimeBtn.addEventListener('click', () => {
+      window.AdBridge.showRewarded('extra_time', () => {
+        resultOverlay.classList.add('hidden');
+        playing = true;
+        timeLeft = 10;
+        refreshUI();
+      });
+    });
+  }
+})();
+</script>
+<div class="ad-banner-slot" id="adBannerSlot" aria-hidden="true"></div>
+</body>
+</html>
