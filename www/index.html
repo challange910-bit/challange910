@@ -2339,9 +2339,36 @@
     if (shareStatusHint) shareStatusHint.textContent = '';
     shareOverlay.classList.remove('hidden');
   });
+  // Capacitor native share (@capacitor/share) for the Android .aab build
+  function capacitorNativeShare(opts) {
+    try {
+      const cap = window.Capacitor;
+      if (!cap) return null;
+      if (cap.Plugins && cap.Plugins.Share && typeof cap.Plugins.Share.share === 'function') {
+        return cap.Plugins.Share.share(opts);
+      }
+      const headers = cap.PluginHeaders;
+      const hasShare = Array.isArray(headers) && headers.some(h => h && h.name === 'Share');
+      if (hasShare && typeof cap.nativePromise === 'function') {
+        return cap.nativePromise('Share', 'share', opts);
+      }
+    } catch (e) {}
+    return null;
+  }
   if (nativeShareBtn) {
     nativeShareBtn.addEventListener('click', async () => {
       const txt = buildShareText();
+      const shareTitle = (I18N[curLang] && I18N[curLang].title) || 'Gray Hair Pop';
+      const nativeSharePromise = capacitorNativeShare({ title: shareTitle, text: txt, url: PLAY_STORE_URL, dialogTitle: shareTitle });
+      if (nativeSharePromise) {
+        try {
+          await nativeSharePromise;
+          if (shareStatusHint) { shareStatusHint.style.color = '#1d8a4e'; shareStatusHint.textContent = '✅ 공유 창을 열었어요!'; }
+          return;
+        } catch (err) {
+          if (err && (err.name === 'AbortError' || /cancel/i.test(String(err.message || '')))) return;
+        }
+      }
       if (navigator.share) {
         try {
           await navigator.share({ title: (I18N[curLang] && I18N[curLang].title) || 'Gray Hair Pop', text: txt, url: PLAY_STORE_URL });
