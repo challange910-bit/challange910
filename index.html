@@ -99,16 +99,40 @@
   .pause-btn.show { display: inline-flex; }
   .pause-btn:active { transform: scale(0.90); }
   .pause-btn svg { width: 20px; height: 20px; }
+
+  /* Haptic (vibration) toggle (44px touch target) */
+  .haptic-btn {
+    position: relative; width: 44px; height: 44px; border-radius: 50%;
+    border: 1px solid var(--pill-border); background: var(--pill-bg);
+    box-shadow: 0 4px 12px rgba(56, 30, 16, 0.14);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    display: inline-flex; align-items: center; justify-content: center;
+    color: var(--ink); cursor: pointer; padding: 0; flex-shrink: 0;
+    transition: opacity 0.15s ease, transform 0.08s ease;
+  }
+  .haptic-btn .haptic-emoji { font-size: 18px; line-height: 1; pointer-events: none; }
+  .haptic-btn:active { transform: scale(0.90); }
+  .haptic-btn.off { opacity: 0.45; filter: grayscale(1); }
+  .haptic-btn.off::after {
+    content: ''; position: absolute; width: 22px; height: 2px; border-radius: 2px;
+    background: rgba(94, 62, 44, 0.85); transform: rotate(-45deg); pointer-events: none;
+  }
+  .timer-ico { display: none; width: 13px; height: 13px; flex-shrink: 0; }
+
   @media (max-width: 420px) {
     .hud-top { gap: 2px; }
-    .hud-group { gap: 3px; }
-    .stat-pill { padding: 0 7px; gap: 3px; }
-    .stat-pill .label { font-size: 9.5px; }
-    .stat-pill .num { font-size: 14.5px; }
+    .hud-group { gap: 2px; }
+    .stat-pill { height: 34px; padding: 0 6px; gap: 2px; }
+    .stat-pill .label { font-size: 9px; }
+    .stat-pill .num { font-size: 14px; }
     .stat-pill .divider { margin: 0 1px; }
-    #zoomBtn { width: 36px; padding: 0; justify-content: center; }
+    #timerLabel { display: none; }
+    #timerPill .timer-ico { display: inline-block; }
+    #zoomBtn { width: 34px; height: 34px; padding: 0; justify-content: center; }
     #zoomLabel { display: none; }
-    #toMenuBtn { padding: 0 8px; }
+    .icon-btn { width: 34px; height: 34px; }
+    #toMenuBtn { padding: 0 7px; height: 34px; }
+    .haptic-btn, .pause-btn { width: 44px; height: 44px; }
   }
   @media (max-width: 344px) {
     .hud-top { flex-wrap: wrap; row-gap: 4px; justify-content: flex-start; }
@@ -414,6 +438,18 @@
   .hard-btn { background: var(--accent); color: #fff; box-shadow: 0 6px 14px rgba(228, 92, 58, 0.3); }
   .primary-btn { background: #2b1d17; color: #fff6ee; }
   .secondary-btn { background: #efe0d1; color: var(--ink); }
+  .share-score-btn {
+    width: 100%; min-height: 48px; border-radius: 15px; border: none;
+    font-family: "Jua", "Pretendard", sans-serif; font-size: 17px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    background: linear-gradient(135deg, #2e9e68, #1c7a4d); color: #fff;
+    box-shadow: 0 6px 14px rgba(28, 122, 77, 0.3);
+  }
+  .share-score-btn:active { transform: scale(0.97); }
+  .share-hint { font-size: 12px; font-weight: 700; margin: 8px 0 0; min-height: 16px; line-height: 1.4; }
+  .share-hint.ok { color: #1d8a4e; }
+  .share-hint.err { color: #b85a20; }
+  .overlay.on-top { z-index: 30; }
 
   /* Scoreboard / Hall of Fame */
   .hof-tabs { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; margin: 6px 0 8px; }
@@ -524,7 +560,8 @@
         <span class="num" id="bestVal">0</span>
       </div>
       <div class="stat-pill" id="timerPill" style="display:none;">
-        <span class="label">남은시간:</span>
+        <svg class="timer-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l2.6 1.8"></path><path d="M9 2h6"></path></svg>
+        <span class="label" id="timerLabel">남은시간:</span>
         <span class="num" id="timerVal">60초</span>
       </div>
     </div>
@@ -545,6 +582,9 @@
           <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
           <line x1="22" y1="9" x2="16" y2="15"></line><line x1="16" y1="9" x2="22" y2="15"></line>
         </svg>
+      </button>
+      <button class="haptic-btn" id="hapticBtn" type="button" aria-label="진동 켜짐" aria-pressed="true" title="진동 켜짐">
+        <span class="haptic-emoji" aria-hidden="true">📳</span>
       </button>
       <button class="score-board-btn" id="toMenuBtn" aria-label="메인메뉴">메뉴</button>
       <button class="pause-btn" id="pauseBtn" type="button" aria-label="일시중지">
@@ -785,8 +825,10 @@
       <div class="btn-stack">
         <button class="ad-reward-btn hidden" id="failAdReviveBtn">🎬 광고 보고 1번 부활하기</button>
         <button class="hard-btn" id="failRetryBtn">다시 시도</button>
+        <button class="share-score-btn" id="failShareBtn" type="button">📤 점수 자랑하기</button>
         <button class="secondary-btn" id="failMenuBtn">메인메뉴로</button>
       </div>
+      <p class="share-hint" id="failShareHint" aria-live="polite"></p>
     </div>
   </div>
 
@@ -816,10 +858,12 @@
       <div class="btn-stack">
         <button class="ad-reward-btn hidden" id="resAdExtraTimeBtn">🎬 광고 보고 +10초 이어하기</button>
         <button class="hard-btn" id="openHofFromResBtn">🏆 명예의 전당 보기 (TOP 10)</button>
+        <button class="share-score-btn" id="resShareBtn" type="button">📤 점수 자랑하기</button>
         <button class="primary-btn" id="retryTimeBtn">⏱️ 1분 한 번 더!</button>
         <button class="secondary-btn" id="resToBackBtn">♾️ 무한 모드 (아이템 모으기)</button>
         <button class="secondary-btn" id="resToMenuBtn">메인메뉴로</button>
       </div>
+      <p class="share-hint" id="resShareHint" aria-live="polite"></p>
     </div>
   </div>
 </div>
@@ -885,6 +929,11 @@
   const shareMsgBox = document.getElementById('shareMsgBox');
   const shareStatusHint = document.getElementById('shareStatusHint');
   const nativeShareBtn = document.getElementById('nativeShareBtn');
+  const hapticBtn = document.getElementById('hapticBtn');
+  const resShareBtn = document.getElementById('resShareBtn');
+  const failShareBtn = document.getElementById('failShareBtn');
+  const resShareHint = document.getElementById('resShareHint');
+  const failShareHint = document.getElementById('failShareHint');
   const tutAskOverlay = document.getElementById('tutAskOverlay');
   const tutOverlay = document.getElementById('tutOverlay');
   const tutBadge = document.getElementById('tutBadge');
@@ -1003,6 +1052,7 @@
   }
 
   let soundOn = lsGet('pluck_sound', '1') !== '0';
+  let hapticOn = lsGet('pluck_haptic', '1') !== '0';
   let currentTool = lsGet('pluck_tool', 'finger');
   let tweezerSkin = 'silver';
   let difficulty = 'hard';
@@ -1471,6 +1521,10 @@
     curLabel.textContent = mode === 'time' ? '이번' : '점수';
     soundIconOn.style.display = soundOn ? 'block' : 'none';
     soundIconOff.style.display = soundOn ? 'none' : 'block';
+    if (hapticBtn) {
+      hapticBtn.classList.toggle('off', !hapticOn);
+      hapticBtn.setAttribute('aria-pressed', hapticOn ? 'true' : 'false');
+    }
   }
 
   function clearCountdown() {
@@ -1511,6 +1565,8 @@
     dexOverlay.classList.add('hidden');
     toolDexOverlay.classList.add('hidden');
     shareOverlay.classList.add('hidden');
+    shareOverlay.classList.remove('on-top');
+    shareTextOverride = '';
     resultOverlay.classList.add('hidden');
     failOverlay.classList.add('hidden');
     startOverlay.classList.remove('hidden');
@@ -1676,9 +1732,10 @@
     failScoreLabel.textContent = mode === 'time' ? '이번 점수' : '현재 점수 (이어짐)';
     failScoreVal.textContent = `${score}점`;
     failBestVal.textContent = `${readBest('hard', activeArea(), mode)}점`;
+    setShareHint(failShareHint, '', '');
     failOverlay.classList.remove('hidden');
   }
-  function vibe(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch {} }
+  function vibe(p) { try { if (hapticOn && navigator.vibrate) navigator.vibrate(p); } catch {} }
 
   // Canvas & world camera (supports panning to edges while zoomed!)
   let W = 0, H = 0, dpr = 1, zoomOn = false, currentZoom = 1;
@@ -1925,7 +1982,8 @@
     hintChip.classList.add('hide');
 
     if (isSnip) {
-      cursor.snipAnim = 1; playSnipSound(); vibe([10, 12]);
+      cursor.snipAnim = 1; playSnipSound();
+      vibe(h.kind === 'gold' || h.kind === 'rare' || h.kind === 'twin' ? [25, 25, 45] : 28);
       stubs.push({ x: h.x, y: h.y, angle: h.angle, kind: h.kind, life: 1 });
       flyingHairs.push({ x: h.x + Math.cos(h.angle) * 20, y: h.y + Math.sin(h.angle) * 20, vx: rand(-70, 70), vy: -rand(90, 150), rot: h.angle, vrot: rand(-9, 9), len: h.len * 0.72, width: h.width, kind: h.kind, hasRoot: false, life: 1 });
       floatTexts.push({ x: h.x, y: h.y - 16, vy: -58, text: `싹둑! +${pts}`, color: h.kind === 'gold' ? '#b87600' : '#2b1d17', size: 20, life: 1 });
@@ -1933,12 +1991,8 @@
       cursor.recoil = 1; cursor.holdingHairColor = h.kind === 'gold' ? '#ffd34d' : h.kind === 'rare' && h.rare ? h.rare.color : '#fff'; cursor.holdTimer = 0.28;
       playPopSound(h.kind, combo);
       if (h.kind === 'twin') setTimeout(() => playPopSound('gold', combo + 2), 62);
-      vibe(
-        h.kind === 'rare' ? [24, 14, 24, 14, 38]
-        : h.kind === 'twin' ? [38, 16, 32, 16, 22]
-        : h.kind === 'gold' ? [22, 12, 24]
-        : currentTool === 'finger' ? [30, 18, 16] : [18, 14, 14]
-      );
+      // Haptic: normal white hair = light pop (28ms), gold / rare / twin = eager double pop
+      vibe(h.kind === 'gold' || h.kind === 'rare' || h.kind === 'twin' ? [25, 25, 45] : 28);
       ripples.push({ x: h.x, y: h.y, r: 5, maxR: h.kind === 'twin' ? 56 : h.kind === 'rare' ? 54 : h.kind === 'gold' ? 44 : 32, life: 1 });
       if (h.kind === 'rare' || h.kind === 'twin') {
         ripples.push({ x: h.x, y: h.y, r: 12, maxR: 72, life: 0.9 });
@@ -1987,7 +2041,7 @@
     blackStreak += 1;
     applyScoreDelta(-1);
     h.pullVecX = 0; h.pullVecY = 0; h.pullAmt = 0;
-    vibe(55);
+    vibe([40, 20, 40]);
     floatTexts.push({ x: h.x, y: h.y - 18, vy: -52, text: `아야! 검은 머리 -1 (${blackStreak}/3)`, color: '#d93829', size: 19, life: 1.05 });
     if (blackStreak >= 3) {
       triggerFail('검은 머리를 3번 연속 뽑았어요!');
@@ -2016,7 +2070,8 @@
       floatTexts.push({ x: grabbed.x, y: grabbed.y - 26, vy: -46, text: '⚠️ 가짜! 놓으세요!', color: '#d93829', size: 20, life: 1.15 });
     }
     playGrabSound(hit.type === 'black');
-    vibe(hit.type === 'black' ? 6 : 12);
+    // Haptic: grabbing a hair = short light tap (12ms)
+    vibe(12);
   }
 
   function updatePullAtCursor() {
@@ -2192,6 +2247,10 @@
     resSaveBtn.disabled = false;
     resSaveBtn.textContent = '기록 등록';
     resSaveMsg.textContent = '';
+    setShareHint(resShareHint, '', '');
+    shareOverlay.classList.add('hidden');
+    shareOverlay.classList.remove('on-top');
+    shareTextOverride = '';
     const lockedNick = ssGet('pluck_nick', '');
     if (lockedNick && score > prevBest && score > 0) {
       const saved = saveHofEntry('hard_back_time', lockedNick, score);
@@ -2335,8 +2394,10 @@
     return map[curLang] || map.ko;
   }
   document.getElementById('menuShareBtn').addEventListener('click', () => {
+    shareTextOverride = '';
     shareMsgBox.textContent = buildShareText();
     if (shareStatusHint) shareStatusHint.textContent = '';
+    shareOverlay.classList.remove('on-top');
     shareOverlay.classList.remove('hidden');
   });
   // Capacitor native share (@capacitor/share) for the Android .aab build
@@ -2355,9 +2416,85 @@
     } catch (e) {}
     return null;
   }
+  // ===== v1.2: one-tap score share from result / fail overlay =====
+  let shareTextOverride = '';
+  const SCORE_SHARE_URL = PLAY_STORE_URL;
+  function buildScoreShareText(runScore, isFail) {
+    const tBest = readBest('hard', 'back', 'time');
+    const cBest = readBest('hard', 'back', 'chill');
+    const dexFound = countDexFound();
+    const curTitle = getDexTitleInfo(dexFound).current;
+    const titleStr = (curLang === 'ko' && curTitle) ? ` · ${curTitle.name}` : '';
+    const isTime = mode === 'time';
+    const best = isTime ? tBest : cBest;
+    const urlLine = SCORE_SHARE_URL ? `\n${SCORE_SHARE_URL}` : '';
+    const curScoreLbl = { ko: '현재 점수', en: 'Current Score', zh: '当前得分', ja: '現在のスコア', th: 'คะแนนตอนนี้', vi: 'Điểm hiện tại', id: 'Skor Saat Ini' };
+    const runScoreLbl = { ko: '이번 점수', en: 'This Run', zh: '本局得分', ja: '今回のスコア', th: 'คะแนนรอบนี้', vi: 'Điểm ván này', id: 'Skor Ini' };
+    const timeBestLbl = { ko: '1분 최고', en: '1-Min Best', zh: '1分钟最高', ja: '1分ベスト', th: 'สถิติ 1 นาที', vi: 'Kỷ lục 1 phút', id: 'Rekor 1 Menit' };
+    const chillBestLbl = { ko: '무한 최고', en: 'Endless Best', zh: '无尽最高', ja: '無限ベスト', th: 'สถิติไม่จำกัด', vi: 'Kỷ lục vô tận', id: 'Rekor Santai' };
+    const lang = I18N[curLang] ? curLang : 'ko';
+    const scoreLbl = (isFail && !isTime) ? curScoreLbl[lang] : runScoreLbl[lang];
+    const bestLbl = isTime ? timeBestLbl[lang] : chillBestLbl[lang];
+    const map = {
+      ko: `✨ [흰머리 쏙쏙] ${scoreLbl} ${runScore}점!\n${bestLbl} ${best}점 · 새치 도감 ${dexFound}/100종${titleStr}\n같이 뽑아 볼래?${urlLine}`,
+      en: `✨ [Gray Hair Pop] ${scoreLbl}: ${runScore} pts!\n${bestLbl}: ${best} pts · Rare Dex: ${dexFound}/100\nCan you beat me?${urlLine}`,
+      zh: `✨ [拔白发大师] ${scoreLbl}：${runScore}分！\n${bestLbl}：${best}分 · 稀有图鉴：${dexFound}/100\n敢来比一把吗？${urlLine}`,
+      ja: `✨ [白髪スポッと] ${scoreLbl}：${runScore}点！\n${bestLbl}：${best}点 · 図鑑：${dexFound}/100種\n勝てるかな？${urlLine}`,
+      th: `✨ [ถอนผมหงอกสุดฟิน] ${scoreLbl} ${runScore} แต้ม!\n${bestLbl} ${best} แต้ม · สมุดสะสม ${dexFound}/100\nมาแข่งกัน!${urlLine}`,
+      vi: `✨ [Nhổ Tóc Bạc ASMR] ${scoreLbl}: ${runScore} đ!\n${bestLbl}: ${best} đ · Bộ sưu tập: ${dexFound}/100\nThử phá kỷ lục của tôi!${urlLine}`,
+      id: `✨ [Cabut Uban ASMR] ${scoreLbl} ${runScore} poin!\n${bestLbl} ${best} poin · Koleksi: ${dexFound}/100\nCoba kalahkan skorku!${urlLine}`
+    };
+    return map[lang] || map.ko;
+  }
+  function setShareHint(el, kind, text) {
+    if (!el) return;
+    el.className = 'share-hint' + (kind ? ' ' + kind : '');
+    el.textContent = text || '';
+  }
+  async function shareScoreRun(isFail) {
+    const M = I18N_MODALS[curLang] || I18N_MODALS.ko;
+    const hintEl = isFail ? failShareHint : resShareHint;
+    const runScore = isFail ? score : lastFinishedTimeScore;
+    const txt = buildScoreShareText(runScore, isFail);
+    const title = (I18N[curLang] && I18N[curLang].title) || 'Gray Hair Pop';
+    setShareHint(hintEl, '', '');
+    const nativeSharePromise = capacitorNativeShare({ title, text: txt, url: PLAY_STORE_URL, dialogTitle: title });
+    if (nativeSharePromise) {
+      try {
+        await nativeSharePromise;
+        setShareHint(hintEl, 'ok', M.scoreShareOk);
+        return;
+      } catch (err) {
+        if (err && (err.name === 'AbortError' || /cancel/i.test(String(err.message || '')))) return;
+      }
+    }
+    if (navigator.share) {
+      try {
+        await navigator.share({ title, text: txt, url: PLAY_STORE_URL });
+        setShareHint(hintEl, 'ok', M.scoreShareOk);
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    // Fallback: copy the text and show it in the share sheet so it can be long-pressed too
+    let copied = false;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(txt); copied = true; }
+    } catch {}
+    const msg = copied ? M.scoreShareCopied : M.scoreShareNoShare;
+    shareTextOverride = txt;
+    shareMsgBox.textContent = txt;
+    if (shareStatusHint) { shareStatusHint.style.color = copied ? '#1d8a4e' : '#b85a20'; shareStatusHint.textContent = msg; }
+    shareOverlay.classList.add('on-top');
+    shareOverlay.classList.remove('hidden');
+    setShareHint(hintEl, copied ? 'ok' : 'err', msg);
+  }
+  if (resShareBtn) resShareBtn.addEventListener('click', () => shareScoreRun(false));
+  if (failShareBtn) failShareBtn.addEventListener('click', () => shareScoreRun(true));
   if (nativeShareBtn) {
     nativeShareBtn.addEventListener('click', async () => {
-      const txt = buildShareText();
+      const txt = shareTextOverride || buildShareText();
       const shareTitle = (I18N[curLang] && I18N[curLang].title) || 'Gray Hair Pop';
       const nativeSharePromise = capacitorNativeShare({ title: shareTitle, text: txt, url: PLAY_STORE_URL, dialogTitle: shareTitle });
       if (nativeSharePromise) {
@@ -2395,6 +2532,8 @@
   }
   document.getElementById('closeShareBtn').addEventListener('click', () => {
     shareOverlay.classList.add('hidden');
+    shareOverlay.classList.remove('on-top');
+    shareTextOverride = '';
   });
   const boardRetryTimeBtn = document.getElementById('boardRetryTimeBtn');
   const boardToMenuBtn = document.getElementById('boardToMenuBtn');
@@ -2498,6 +2637,13 @@
   minimap.addEventListener('pointerup', () => { mapDragging = false; });
   minimap.addEventListener('pointercancel', () => { mapDragging = false; });
   soundBtn.addEventListener('click', () => { soundOn = !soundOn; lsSet('pluck_sound', soundOn ? '1' : '0'); refreshUI(); if (soundOn) playGrabSound(false); });
+  if (hapticBtn) {
+    hapticBtn.addEventListener('click', () => {
+      hapticOn = !hapticOn; lsSet('pluck_haptic', hapticOn ? '1' : '0');
+      refreshUI();
+      if (hapticOn) vibe(12);
+    });
+  }
 
   // Drawing helpers
   function drawSkinTent(x, y, pullVecX, pullVecY, pullAmt) {
@@ -3049,7 +3195,12 @@
       failHeader: '앗, 실패!', failScore: '현재 점수', bestScore: '최고 점수',
       resHeader: '1분 끝!', resScore: '이번 점수', resBest: '1분 최고', openHof: '🏆 명예의 전당 보기 (TOP 10)',
       pauseTitle: '일시중지', pauseScore: '현재 점수', pauseTime: '남은 시간', pauseSec: '초',
-      pauseResume: '▶ 계속하기', pauseRestart: '🔄 다시하기', pauseMenu: '🏠 메인메뉴'
+      pauseResume: '▶ 계속하기', pauseRestart: '🔄 다시하기', pauseMenu: '🏠 메인메뉴',
+      scoreShareBtn: '📤 점수 자랑하기',
+      scoreShareOk: '✅ 공유 창을 열었어요!',
+      scoreShareCopied: '📋 문구를 복사했어요! 카톡·문자에 붙여 넣어 보세요.',
+      scoreShareNoShare: '공유를 지원하지 않는 환경이에요. 위 문구를 길게 눌러 복사해 주세요!',
+      hapticOnLabel: '진동 켜짐 (누르면 끄기)', hapticOffLabel: '진동 꺼짐 (누르면 켜기)'
     },
     en: {
       close: 'Close', next: 'Next', toMenu: 'Main Menu', retry: 'Try Again', retryTime: '⏱️ Play 1-Min Again',
@@ -3066,7 +3217,12 @@
       failHeader: 'Oops! KO!', failScore: 'Score', bestScore: 'Best',
       resHeader: "Time's Up!", resScore: 'Run Score', resBest: '1-Min Best', openHof: '🏆 View Hall of Fame (TOP 10)',
       pauseTitle: 'Paused', pauseScore: 'Score', pauseTime: 'Time Left', pauseSec: 's',
-      pauseResume: '▶ Resume', pauseRestart: '🔄 Restart', pauseMenu: '🏠 Main Menu'
+      pauseResume: '▶ Resume', pauseRestart: '🔄 Restart', pauseMenu: '🏠 Main Menu',
+      scoreShareBtn: '📤 Share My Score',
+      scoreShareOk: '✅ Share sheet opened!',
+      scoreShareCopied: '📋 Copied! Paste it into any chat or SMS.',
+      scoreShareNoShare: 'Sharing is not available here. Long-press the text above to copy!',
+      hapticOnLabel: 'Vibration ON (tap to turn off)', hapticOffLabel: 'Vibration OFF (tap to turn on)'
     },
     zh: {
       close: '关闭', next: '下一步', toMenu: '返回主菜单', retry: '再来一次', retryTime: '⏱️ 再玩1分钟',
@@ -3083,7 +3239,12 @@
       failHeader: '哎呀，失败！', failScore: '本局得分', bestScore: '最高分',
       resHeader: '时间到！', resScore: '本局得分', resBest: '1分钟最高', openHof: '🏆 查看排行榜 (TOP 10)',
       pauseTitle: '已暂停', pauseScore: '当前得分', pauseTime: '剩余时间', pauseSec: '秒',
-      pauseResume: '▶ 继续游戏', pauseRestart: '🔄 重新开始', pauseMenu: '🏠 主菜单'
+      pauseResume: '▶ 继续游戏', pauseRestart: '🔄 重新开始', pauseMenu: '🏠 主菜单',
+      scoreShareBtn: '📤 炫耀得分',
+      scoreShareOk: '✅ 已打开分享窗口！',
+      scoreShareCopied: '📋 已复制！粘贴到聊天或短信发送吧。',
+      scoreShareNoShare: '此环境不支持分享。请长按上方文字复制！',
+      hapticOnLabel: '震动已开（点击关闭）', hapticOffLabel: '震动已关（点击开启）'
     },
     ja: {
       close: '閉じる', next: '次へ', toMenu: 'メニューへ', retry: 'もう一度', retryTime: '⏱️ もう1回（1分）',
@@ -3100,7 +3261,12 @@
       failHeader: '残念！失敗！', failScore: '今回の点', bestScore: 'ベスト',
       resHeader: 'タイムアップ！', resScore: '今回の点', resBest: '1分ベスト', openHof: '🏆 ランキングを見る (TOP 10)',
       pauseTitle: '一時停止', pauseScore: '現在のスコア', pauseTime: '残り時間', pauseSec: '秒',
-      pauseResume: '▶ 続ける', pauseRestart: '🔄 やり直す', pauseMenu: '🏠 メインメニュー'
+      pauseResume: '▶ 続ける', pauseRestart: '🔄 やり直す', pauseMenu: '🏠 メインメニュー',
+      scoreShareBtn: '📤 スコアを自慢する',
+      scoreShareOk: '✅ 共有シートを開きました！',
+      scoreShareCopied: '📋 コピーしました！LINEやSMSに貼り付けて送ってね。',
+      scoreShareNoShare: 'この環境では共有できません。上の文章を長押しコピーしてください！',
+      hapticOnLabel: '振動オン（タップでオフ）', hapticOffLabel: '振動オフ（タップでオン）'
     },
     th: {
       close: 'ปิด', next: 'ถัดไป', toMenu: 'เมนูหลัก', retry: 'ลองใหม่', retryTime: '⏱️ เล่น 1 นาทีอีก',
@@ -3117,7 +3283,12 @@
       failHeader: 'โอ๊ะ แพ้แล้ว!', failScore: 'คะแนน', bestScore: 'สูงสุด',
       resHeader: 'หมดเวลา!', resScore: 'คะแนนรอบนี้', resBest: 'สถิติ 1 นาที', openHof: '🏆 ดูอันดับ (TOP 10)',
       pauseTitle: 'หยุดชั่วคราว', pauseScore: 'คะแนนตอนนี้', pauseTime: 'เวลาที่เหลือ', pauseSec: 'วิ',
-      pauseResume: '▶ เล่นต่อ', pauseRestart: '🔄 เริ่มใหม่', pauseMenu: '🏠 เมนูหลัก'
+      pauseResume: '▶ เล่นต่อ', pauseRestart: '🔄 เริ่มใหม่', pauseMenu: '🏠 เมนูหลัก',
+      scoreShareBtn: '📤 อวดคะแนน',
+      scoreShareOk: '✅ เปิดหน้าต่างแชร์แล้ว!',
+      scoreShareCopied: '📋 คัดลอกแล้ว! วางในแชทหรือ SMS ได้เลย',
+      scoreShareNoShare: 'อุปกรณ์นี้แชร์ไม่ได้ กดค้างข้อความด้านบนเพื่อคัดลอก!',
+      hapticOnLabel: 'สั่นเปิดอยู่ (กดเพื่อปิด)', hapticOffLabel: 'สั่นปิดอยู่ (กดเพื่อเปิด)'
     },
     vi: {
       close: 'Đóng', next: 'Tiếp', toMenu: 'Menu chính', retry: 'Chơi lại', retryTime: '⏱️ Chơi lại 1 phút',
@@ -3134,7 +3305,12 @@
       failHeader: 'Ôi, thua rồi!', failScore: 'Điểm', bestScore: 'Cao nhất',
       resHeader: 'Hết giờ!', resScore: 'Điểm ván này', resBest: 'Kỷ lục 1 phút', openHof: '🏆 Xem xếp hạng (TOP 10)',
       pauseTitle: 'Tạm dừng', pauseScore: 'Điểm hiện tại', pauseTime: 'Thời gian còn lại', pauseSec: ' giây',
-      pauseResume: '▶ Tiếp tục', pauseRestart: '🔄 Chơi lại', pauseMenu: '🏠 Menu chính'
+      pauseResume: '▶ Tiếp tục', pauseRestart: '🔄 Chơi lại', pauseMenu: '🏠 Menu chính',
+      scoreShareBtn: '📤 Khoe điểm',
+      scoreShareOk: '✅ Đã mở bảng chia sẻ!',
+      scoreShareCopied: '📋 Đã sao chép! Dán vào tin nhắn để gửi nhé.',
+      scoreShareNoShare: 'Không chia sẻ được ở đây. Nhấn giữ đoạn chữ trên để sao chép!',
+      hapticOnLabel: 'Rung BẬT (chạm để tắt)', hapticOffLabel: 'Rung TẮT (chạm để bật)'
     },
     id: {
       close: 'Tutup', next: 'Lanjut', toMenu: 'Menu Utama', retry: 'Coba Lagi', retryTime: '⏱️ Main 1 Menit Lagi',
@@ -3151,7 +3327,12 @@
       failHeader: 'Yah, Kalah!', failScore: 'Skor', bestScore: 'Terbaik',
       resHeader: 'Waktu Habis!', resScore: 'Skor Ini', resBest: 'Rekor 1 Menit', openHof: '🏆 Lihat Peringkat (TOP 10)',
       pauseTitle: 'Jeda', pauseScore: 'Skor Saat Ini', pauseTime: 'Sisa Waktu', pauseSec: ' dtk',
-      pauseResume: '▶ Lanjutkan', pauseRestart: '🔄 Ulangi', pauseMenu: '🏠 Menu Utama'
+      pauseResume: '▶ Lanjutkan', pauseRestart: '🔄 Ulangi', pauseMenu: '🏠 Menu Utama',
+      scoreShareBtn: '📤 Pamerkan Skor',
+      scoreShareOk: '✅ Jendela berbagi terbuka!',
+      scoreShareCopied: '📋 Tersalin! Tempel ke chat atau SMS.',
+      scoreShareNoShare: 'Berbagi tidak tersedia. Tekan tahan teks di atas untuk menyalin!',
+      hapticOnLabel: 'Getar AKTIF (ketuk untuk mati)', hapticOffLabel: 'Getar NONAKTIF (ketuk untuk nyala)'
     }
   };
   function applyLang() {
@@ -3167,7 +3348,12 @@
     setT('shareHeader', M.shareHeader); setH('shareSub', M.shareSub);
     setH('shareGuideBox', M.shareGuide); setH('shareCopyGuide', M.shareCopyGuide);
     setT('nativeShareBtn', M.shareBtn); setT('closeShareBtn', M.close);
-    if (shareMsgBox) shareMsgBox.textContent = buildShareText();
+    setT('resShareBtn', M.scoreShareBtn); setT('failShareBtn', M.scoreShareBtn);
+    if (hapticBtn) {
+      const hLabel = hapticOn ? M.hapticOnLabel : M.hapticOffLabel;
+      hapticBtn.setAttribute('aria-label', hLabel); hapticBtn.title = hLabel;
+    }
+    if (shareMsgBox && !shareTextOverride) shareMsgBox.textContent = buildShareText();
     setT('boardHeader', M.boardHeader); setH('boardSub', M.boardSub);
     setT('hofTabTime', M.tabTime); setT('hofTabChill', M.tabChill);
     setT('sbThRank', M.thRank); setT('sbThNick', M.thNick); setT('sbThScore', M.thScore);
