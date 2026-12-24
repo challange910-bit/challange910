@@ -87,6 +87,35 @@
   .icon-btn.active { background: var(--ink); color: #fff6ee; }
   .icon-btn svg { width: 16px; height: 16px; }
 
+  /* Pause button (44px touch target) */
+  .pause-btn {
+    width: 44px; height: 44px; border-radius: 50%;
+    border: 1px solid var(--pill-border); background: var(--pill-bg);
+    box-shadow: 0 4px 12px rgba(56, 30, 16, 0.14);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    display: none; align-items: center; justify-content: center;
+    color: var(--ink); cursor: pointer; padding: 0; flex-shrink: 0;
+  }
+  .pause-btn.show { display: inline-flex; }
+  .pause-btn:active { transform: scale(0.90); }
+  .pause-btn svg { width: 20px; height: 20px; }
+  @media (max-width: 420px) {
+    .hud-top { gap: 2px; }
+    .hud-group { gap: 3px; }
+    .stat-pill { padding: 0 7px; gap: 3px; }
+    .stat-pill .label { font-size: 9.5px; }
+    .stat-pill .num { font-size: 14.5px; }
+    .stat-pill .divider { margin: 0 1px; }
+    #zoomBtn { width: 36px; padding: 0; justify-content: center; }
+    #zoomLabel { display: none; }
+    #toMenuBtn { padding: 0 8px; }
+  }
+  @media (max-width: 344px) {
+    .hud-top { flex-wrap: wrap; row-gap: 4px; justify-content: flex-start; }
+    .hud-top .hud-group:last-child { margin-left: auto; }
+    .minimap-box { top: calc(max(10px, env(safe-area-inset-top)) + 100px); }
+  }
+
   /* Area bar */
   .area-bar {
     position: absolute; top: calc(max(10px, env(safe-area-inset-top)) + 44px); left: 8px; right: 8px;
@@ -518,6 +547,9 @@
         </svg>
       </button>
       <button class="score-board-btn" id="toMenuBtn" aria-label="메인메뉴">메뉴</button>
+      <button class="pause-btn" id="pauseBtn" type="button" aria-label="일시중지">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.4"></rect><rect x="14" y="5" width="4" height="14" rx="1.4"></rect></svg>
+      </button>
     </div>
   </div>
 
@@ -725,6 +757,22 @@
     </div>
   </div>
 
+  <!-- Pause Overlay -->
+  <div class="overlay hidden" id="pauseOverlay">
+    <div class="sheet" style="max-width: 360px;">
+      <h1 id="pauseTitle">일시중지</h1>
+      <div class="best-row" style="margin-top:8px;">
+        <div class="best-box"><div class="b-label" id="pauseScoreLabel">현재 점수</div><div class="b-val" id="pauseScoreVal">0점</div></div>
+        <div class="best-box" id="pauseTimeBox"><div class="b-label" id="pauseTimeLabel">남은 시간</div><div class="b-val" id="pauseTimeVal">60초</div></div>
+      </div>
+      <div class="btn-stack">
+        <button class="hard-btn" id="pauseResumeBtn">▶ 계속하기</button>
+        <button class="secondary-btn" id="pauseRestartBtn">🔄 다시하기</button>
+        <button class="secondary-btn" id="pauseMenuBtn">🏠 메인메뉴</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Fail Overlay -->
   <div class="overlay hidden" id="failOverlay">
     <div class="sheet">
@@ -801,6 +849,17 @@
   const soundIconOn = document.getElementById('soundIconOn');
   const soundIconOff = document.getElementById('soundIconOff');
   const toMenuBtn = document.getElementById('toMenuBtn');
+  const pauseBtn = document.getElementById('pauseBtn');
+  const pauseOverlay = document.getElementById('pauseOverlay');
+  const pauseTitle = document.getElementById('pauseTitle');
+  const pauseScoreLabel = document.getElementById('pauseScoreLabel');
+  const pauseScoreVal = document.getElementById('pauseScoreVal');
+  const pauseTimeBox = document.getElementById('pauseTimeBox');
+  const pauseTimeLabel = document.getElementById('pauseTimeLabel');
+  const pauseTimeVal = document.getElementById('pauseTimeVal');
+  const pauseResumeBtn = document.getElementById('pauseResumeBtn');
+  const pauseRestartBtn = document.getElementById('pauseRestartBtn');
+  const pauseMenuBtn = document.getElementById('pauseMenuBtn');
   const menuBackBest = document.getElementById('menuBackBest');
   const menuTimeBest = document.getElementById('menuTimeBest');
   const menuBackBtn = document.getElementById('menuBackBtn');
@@ -1016,6 +1075,7 @@
   function activeArea() { return 'back'; }
 
   let mode = 'chill', playing = false, score = 0, combo = 0, comboTimer = 0, blackStreak = 0, timeLeft = 60, elapsedTime = 0, baseBlackCount = 0, blackStage = 0, lastFinalSec = -1;
+  let paused = false, pendingSpawns = 0;
   let shakeTime = 0, redFlash = 0, lastStretchStep = 0;
 
   function updateScoreHUD(isNegative) {
@@ -1357,7 +1417,8 @@
   function refreshUI() {
     const curA = activeArea();
     toolButtons.forEach(b => b.classList.toggle('active', b.dataset.tool === currentTool));
-    pinchZone.classList.toggle('show', playing);
+    pinchZone.classList.toggle('show', playing && !paused);
+    pauseBtn.classList.toggle('show', playing && !paused);
     floatStatus.classList.add('hard-layout');
     pinchText.textContent = TOOLS[currentTool].isScissor ? '싹둑!' : '집기';
     pinchSub.textContent = TOOLS[currentTool].isScissor ? '톡 누르세요' : '누른 채 당기기!';
@@ -1404,7 +1465,7 @@
       }
       b.classList.toggle('active', key === currentTool);
     });
-    feverBanner.classList.toggle('show', playing && feverLeft > 0);
+    feverBanner.classList.toggle('show', playing && !paused && feverLeft > 0);
     scoreVal.textContent = score;
     bestVal.textContent = readBest('hard', curA, mode);
     curLabel.textContent = mode === 'time' ? '이번' : '점수';
@@ -1437,6 +1498,8 @@
   function goMainMenu() {
     clearCountdown();
     playing = false;
+    paused = false; pendingSpawns = 0;
+    pauseOverlay.classList.add('hidden');
     feverLeft = 0; feverBanner.classList.remove('show');
     grabbed = null; grabType = null; cursor.pinched = false; easyDown = false; dragPointerId = null;
     zoomOn = false; zoomBtn.classList.remove('active'); zoomPlusV.style.display = 'block'; zoomLabel.textContent = '확대';
@@ -1700,6 +1763,7 @@
 
   // gold (+3, disappears in 10s!), short (+2), long (+1)
   function spawnWhiteHair() {
+    if (paused) { pendingSpawns += 1; return; }
     const curA = activeArea();
     const padX = Math.min(44, W * 0.09), topY = 98, botY = H - 152;
     let x = W * 0.5, y = H * 0.48, side = Math.random() < 0.5 ? -1 : 1;
@@ -2012,7 +2076,7 @@
 
   // Pointer listeners
   canvas.addEventListener('pointerdown', (e) => {
-    if (!playing) return;
+    if (!playing || paused) return;
     const rect = canvas.getBoundingClientRect();
     const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
     if (difficulty === 'hard') {
@@ -2049,7 +2113,7 @@
 
   pinchBtn.addEventListener('pointerdown', (e) => {
     e.preventDefault(); e.stopPropagation();
-    if (!playing || difficulty !== 'hard') return;
+    if (!playing || paused || difficulty !== 'hard') return;
     pinchPointerId = e.pointerId; pinchBtn.setPointerCapture?.(e.pointerId);
     pinchBtn.classList.add('pressed'); cursor.pinched = true; tryGrabAtCursor();
   });
@@ -2061,18 +2125,20 @@
   pinchBtn.addEventListener('pointercancel', endPinch);
 
   window.addEventListener('keydown', (e) => {
-    if (e.code === 'Space' && playing && difficulty === 'hard' && !e.repeat) {
+    if (e.code === 'Space' && playing && !paused && difficulty === 'hard' && !e.repeat) {
       e.preventDefault(); pinchBtn.classList.add('pressed'); cursor.pinched = true; tryGrabAtCursor();
     }
   });
   window.addEventListener('keyup', (e) => {
-    if (e.code === 'Space' && playing && difficulty === 'hard') {
+    if (e.code === 'Space' && playing && !paused && difficulty === 'hard') {
       pinchBtn.classList.remove('pressed'); cursor.pinched = false; releaseGrab(false);
     }
   });
 
   function startGame(newDiff, newMode, newArea) {
     clearCountdown();
+    paused = false; pendingSpawns = 0;
+    pauseOverlay.classList.add('hidden');
     difficulty = 'hard';
     if (newMode) mode = newMode;
     if (newArea) { area = newArea; lsSet('pluck_area', area); }
@@ -2136,6 +2202,65 @@
     resultOverlay.classList.remove('hidden');
     refreshUI();
   }
+
+  function updatePauseOverlayInfo() {
+    const M = I18N_MODALS[curLang] || I18N_MODALS.ko;
+    const L = I18N[curLang] || I18N.ko;
+    pauseTitle.textContent = M.pauseTitle;
+    pauseScoreLabel.textContent = M.pauseScore;
+    pauseScoreVal.textContent = `${score}${L.unit || ''}`;
+    pauseTimeBox.style.display = mode === 'time' ? '' : 'none';
+    if (mode === 'time') {
+      pauseTimeLabel.textContent = M.pauseTime;
+      pauseTimeVal.textContent = `${Math.ceil(timeLeft)}${M.pauseSec || ''}`;
+    }
+    pauseResumeBtn.textContent = M.pauseResume;
+    pauseRestartBtn.textContent = M.pauseRestart;
+    pauseMenuBtn.textContent = M.pauseMenu;
+    pauseBtn.setAttribute('aria-label', M.pauseTitle);
+  }
+
+  function pauseGame() {
+    if (!playing || paused) return;
+    paused = true;
+    grabbed = null; grabType = null; grabStretch = 0; cursor.pinched = false; cursor.holdTimer = 0;
+    easyDown = false; dragPointerId = null; pinchPointerId = null;
+    pinchBtn.classList.remove('pressed');
+    refreshUI();
+    updatePauseOverlayInfo();
+    pauseOverlay.classList.remove('hidden');
+    vibe(8);
+  }
+
+  function resumeGame() {
+    if (!paused) return;
+    paused = false;
+    pauseOverlay.classList.add('hidden');
+    const target = AREAS[activeArea()].whiteCount;
+    let guard = 0;
+    while (whiteHairs.length < target && guard < target + 5) { spawnWhiteHair(); guard += 1; }
+    pendingSpawns = 0;
+    lastT = performance.now();
+    refreshUI();
+    playGrabSound(false); vibe(8);
+  }
+
+  function restartFromPause() {
+    paused = false; pendingSpawns = 0;
+    pauseOverlay.classList.add('hidden');
+    startGame('hard', mode, 'back');
+  }
+
+  function pauseToMenu() {
+    paused = false; pendingSpawns = 0;
+    pauseOverlay.classList.add('hidden');
+    goMainMenu();
+  }
+
+  pauseBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); pauseGame(); });
+  pauseResumeBtn.addEventListener('click', () => resumeGame());
+  pauseRestartBtn.addEventListener('click', () => restartFromPause());
+  pauseMenuBtn.addEventListener('click', () => pauseToMenu());
 
   document.getElementById('menuBackBtn').addEventListener('click', () => startGame('hard', 'chill', 'back'));
   document.getElementById('menuTimeBtn').addEventListener('click', () => startGame('hard', 'time', 'back'));
@@ -2403,7 +2528,7 @@
   function drawBlackHairs(now) {
     ctx.lineCap = 'round';
     const cw = screenToWorld(cursor.x, cursor.y);
-    const hovered = playing && !grabbed ? hitTestHair(cw.x, cw.y) : null;
+    const hovered = playing && !paused && !grabbed ? hitTestHair(cw.x, cw.y) : null;
     for (const h of blackHairs) {
       const isGrabbed = grabbed === h;
       const isHov = hovered && hovered.type === 'black' && hovered.hair === h;
@@ -2427,9 +2552,9 @@
       ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(s.x + Math.cos(s.angle) * 7, s.y + Math.sin(s.angle) * 7); ctx.stroke(); ctx.restore();
     }
     const cw = screenToWorld(cursor.x, cursor.y);
-    const hovered = playing && !grabbed ? hitTestHair(cw.x, cw.y) : null;
+    const hovered = playing && !paused && !grabbed ? hitTestHair(cw.x, cw.y) : null;
     for (const h of whiteHairs) {
-      if (h.grow < 1) h.grow = Math.min(1, h.grow + 0.045);
+      if (!paused && h.grow < 1) h.grow = Math.min(1, h.grow + 0.045);
       const isGrabbed = grabbed === h, isHov = hovered && hovered.type === 'white' && hovered.hair === h;
       const pull = h.pullAmt || 0, len = h.len * h.grow;
       const ang = h.angle + Math.sin(now * 0.002 + h.phase) * 0.035;
@@ -2513,7 +2638,7 @@
   }
 
   function drawActiveTool() {
-    if (!playing || cursor.x < 0) return;
+    if (!playing || paused || cursor.x < 0) return;
     ctx.save();
     ctx.translate(cursor.x + Math.sin(cursor.recoil * Math.PI) * 14, cursor.y - Math.sin(cursor.recoil * Math.PI) * 18);
     ctx.strokeStyle = cursor.pinched ? 'rgba(228,92,58,0.95)' : 'rgba(255,255,255,0.92)'; ctx.lineWidth = 2;
@@ -2595,8 +2720,11 @@
   }
 
   let lastT = performance.now();
+  let animNow = performance.now();
   function loop(now) {
-    const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+    const rawDt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+    const dt = paused ? 0 : rawDt;
+    if (!paused) animNow = now;
     const targetZ = zoomOn ? 1.85 : 1;
     currentZoom += (targetZ - currentZoom) * Math.min(1, dt * 8);
     camX += (targetCamX - camX) * Math.min(1, dt * 10);
@@ -2604,7 +2732,7 @@
     if (cursor.recoil > 0) cursor.recoil = Math.max(0, cursor.recoil - dt * 6);
     if (cursor.snipAnim > 0) cursor.snipAnim = Math.max(0, cursor.snipAnim - dt * 7);
     if (cursor.holdTimer > 0) cursor.holdTimer = Math.max(0, cursor.holdTimer - dt);
-    if (playing) {
+    if (playing && !paused) {
       elapsedTime += dt;
       if (mode === 'time') {
         timeLeft = Math.max(0, timeLeft - dt);
@@ -2674,7 +2802,7 @@
     ctx.clearRect(0, 0, W, H); ctx.save();
     if (shakeTime > 0) ctx.translate(rand(-shakeTime * 22, shakeTime * 22), rand(-shakeTime * 22, shakeTime * 22));
     if (Math.abs(currentZoom - 1) > 0.001) { ctx.translate(W * 0.5, H * 0.5); ctx.scale(currentZoom, currentZoom); ctx.translate(-camX, -camY); }
-    drawScalp(); drawBlackHairs(now); drawWhiteHairs(now);
+    drawScalp(); drawBlackHairs(animNow); drawWhiteHairs(animNow);
     for (let i = flyingHairs.length - 1; i >= 0; i--) {
       const f = flyingHairs[i]; f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 480 * dt; f.rot += f.vrot * dt; f.life -= dt * 1.25;
       if (f.life <= 0) { flyingHairs.splice(i, 1); continue; }
@@ -2892,7 +3020,9 @@
       tabTime: '1분 도전', tabChill: '무한 모드', thRank: '순위', thNick: '닉네임', thScore: '점수',
       nickPh: '내 닉네임 (예: 뽑기장인)', saveBest: '내 최고점 등록', saveRun: '기록 등록',
       failHeader: '앗, 실패!', failScore: '현재 점수', bestScore: '최고 점수',
-      resHeader: '1분 끝!', resScore: '이번 점수', resBest: '1분 최고', openHof: '🏆 명예의 전당 보기 (TOP 10)'
+      resHeader: '1분 끝!', resScore: '이번 점수', resBest: '1분 최고', openHof: '🏆 명예의 전당 보기 (TOP 10)',
+      pauseTitle: '일시중지', pauseScore: '현재 점수', pauseTime: '남은 시간', pauseSec: '초',
+      pauseResume: '▶ 계속하기', pauseRestart: '🔄 다시하기', pauseMenu: '🏠 메인메뉴'
     },
     en: {
       close: 'Close', next: 'Next', toMenu: 'Main Menu', retry: 'Try Again', retryTime: '⏱️ Play 1-Min Again',
@@ -2907,7 +3037,9 @@
       tabTime: '1-Min Rush', tabChill: 'Endless', thRank: 'Rank', thNick: 'Nickname', thScore: 'Score',
       nickPh: 'Nickname (max 12 chars)', saveBest: 'Save Best', saveRun: 'Save Score',
       failHeader: 'Oops! KO!', failScore: 'Score', bestScore: 'Best',
-      resHeader: "Time's Up!", resScore: 'Run Score', resBest: '1-Min Best', openHof: '🏆 View Hall of Fame (TOP 10)'
+      resHeader: "Time's Up!", resScore: 'Run Score', resBest: '1-Min Best', openHof: '🏆 View Hall of Fame (TOP 10)',
+      pauseTitle: 'Paused', pauseScore: 'Score', pauseTime: 'Time Left', pauseSec: 's',
+      pauseResume: '▶ Resume', pauseRestart: '🔄 Restart', pauseMenu: '🏠 Main Menu'
     },
     zh: {
       close: '关闭', next: '下一步', toMenu: '返回主菜单', retry: '再来一次', retryTime: '⏱️ 再玩1分钟',
@@ -2922,7 +3054,9 @@
       tabTime: '1分钟挑战', tabChill: '无尽模式', thRank: '排名', thNick: '昵称', thScore: '得分',
       nickPh: '输入昵称（最多12字）', saveBest: '登记最高分', saveRun: '登记得分',
       failHeader: '哎呀，失败！', failScore: '本局得分', bestScore: '最高分',
-      resHeader: '时间到！', resScore: '本局得分', resBest: '1分钟最高', openHof: '🏆 查看排行榜 (TOP 10)'
+      resHeader: '时间到！', resScore: '本局得分', resBest: '1分钟最高', openHof: '🏆 查看排行榜 (TOP 10)',
+      pauseTitle: '已暂停', pauseScore: '当前得分', pauseTime: '剩余时间', pauseSec: '秒',
+      pauseResume: '▶ 继续游戏', pauseRestart: '🔄 重新开始', pauseMenu: '🏠 主菜单'
     },
     ja: {
       close: '閉じる', next: '次へ', toMenu: 'メニューへ', retry: 'もう一度', retryTime: '⏱️ もう1回（1分）',
@@ -2937,7 +3071,9 @@
       tabTime: '1分チャレンジ', tabChill: '無限モード', thRank: '順位', thNick: 'ニックネーム', thScore: 'スコア',
       nickPh: 'ニックネーム（12文字まで）', saveBest: 'ベスト登録', saveRun: 'スコア登録',
       failHeader: '残念！失敗！', failScore: '今回の点', bestScore: 'ベスト',
-      resHeader: 'タイムアップ！', resScore: '今回の点', resBest: '1分ベスト', openHof: '🏆 ランキングを見る (TOP 10)'
+      resHeader: 'タイムアップ！', resScore: '今回の点', resBest: '1分ベスト', openHof: '🏆 ランキングを見る (TOP 10)',
+      pauseTitle: '一時停止', pauseScore: '現在のスコア', pauseTime: '残り時間', pauseSec: '秒',
+      pauseResume: '▶ 続ける', pauseRestart: '🔄 やり直す', pauseMenu: '🏠 メインメニュー'
     },
     th: {
       close: 'ปิด', next: 'ถัดไป', toMenu: 'เมนูหลัก', retry: 'ลองใหม่', retryTime: '⏱️ เล่น 1 นาทีอีก',
@@ -2952,7 +3088,9 @@
       tabTime: 'โหมด 1 นาที', tabChill: 'ไม่จำกัด', thRank: 'อันดับ', thNick: 'ชื่อ', thScore: 'แต้ม',
       nickPh: 'ชื่อเล่น (ไม่เกิน 12 ตัว)', saveBest: 'บันทึกสถิติ', saveRun: 'บันทึกคะแนน',
       failHeader: 'โอ๊ะ แพ้แล้ว!', failScore: 'คะแนน', bestScore: 'สูงสุด',
-      resHeader: 'หมดเวลา!', resScore: 'คะแนนรอบนี้', resBest: 'สถิติ 1 นาที', openHof: '🏆 ดูอันดับ (TOP 10)'
+      resHeader: 'หมดเวลา!', resScore: 'คะแนนรอบนี้', resBest: 'สถิติ 1 นาที', openHof: '🏆 ดูอันดับ (TOP 10)',
+      pauseTitle: 'หยุดชั่วคราว', pauseScore: 'คะแนนตอนนี้', pauseTime: 'เวลาที่เหลือ', pauseSec: 'วิ',
+      pauseResume: '▶ เล่นต่อ', pauseRestart: '🔄 เริ่มใหม่', pauseMenu: '🏠 เมนูหลัก'
     },
     vi: {
       close: 'Đóng', next: 'Tiếp', toMenu: 'Menu chính', retry: 'Chơi lại', retryTime: '⏱️ Chơi lại 1 phút',
@@ -2967,7 +3105,9 @@
       tabTime: '1 phút', tabChill: 'Vô tận', thRank: 'Hạng', thNick: 'Tên', thScore: 'Điểm',
       nickPh: 'Biệt danh (tối đa 12 ký tự)', saveBest: 'Lưu kỷ lục', saveRun: 'Lưu điểm',
       failHeader: 'Ôi, thua rồi!', failScore: 'Điểm', bestScore: 'Cao nhất',
-      resHeader: 'Hết giờ!', resScore: 'Điểm ván này', resBest: 'Kỷ lục 1 phút', openHof: '🏆 Xem xếp hạng (TOP 10)'
+      resHeader: 'Hết giờ!', resScore: 'Điểm ván này', resBest: 'Kỷ lục 1 phút', openHof: '🏆 Xem xếp hạng (TOP 10)',
+      pauseTitle: 'Tạm dừng', pauseScore: 'Điểm hiện tại', pauseTime: 'Thời gian còn lại', pauseSec: ' giây',
+      pauseResume: '▶ Tiếp tục', pauseRestart: '🔄 Chơi lại', pauseMenu: '🏠 Menu chính'
     },
     id: {
       close: 'Tutup', next: 'Lanjut', toMenu: 'Menu Utama', retry: 'Coba Lagi', retryTime: '⏱️ Main 1 Menit Lagi',
@@ -2982,7 +3122,9 @@
       tabTime: '1 Menit', tabChill: 'Santai', thRank: 'No', thNick: 'Nama', thScore: 'Skor',
       nickPh: 'Nama panggilan (maks 12)', saveBest: 'Simpan Rekor', saveRun: 'Simpan Skor',
       failHeader: 'Yah, Kalah!', failScore: 'Skor', bestScore: 'Terbaik',
-      resHeader: 'Waktu Habis!', resScore: 'Skor Ini', resBest: 'Rekor 1 Menit', openHof: '🏆 Lihat Peringkat (TOP 10)'
+      resHeader: 'Waktu Habis!', resScore: 'Skor Ini', resBest: 'Rekor 1 Menit', openHof: '🏆 Lihat Peringkat (TOP 10)',
+      pauseTitle: 'Jeda', pauseScore: 'Skor Saat Ini', pauseTime: 'Sisa Waktu', pauseSec: ' dtk',
+      pauseResume: '▶ Lanjutkan', pauseRestart: '🔄 Ulangi', pauseMenu: '🏠 Menu Utama'
     }
   };
   function applyLang() {
@@ -3038,6 +3180,7 @@
     if (Array.isArray(TUT_STEPS) && L.tutSteps) {
       L.tutSteps.forEach((s, i) => { if (TUT_STEPS[i]) { TUT_STEPS[i].title = s.title; TUT_STEPS[i].desc = s.desc; } });
     }
+    updatePauseOverlayInfo();
   }
   document.querySelectorAll('.lang-btn').forEach(b => b.addEventListener('click', (e) => {
     e.stopPropagation();
