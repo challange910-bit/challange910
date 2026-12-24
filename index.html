@@ -597,7 +597,7 @@
 
       <div class="btn-stack" id="menuBtnStack">
         <button class="hard-btn" id="menuTimeBtn">⏱️ 1분 도전 시작!</button>
-        <button class="primary-btn" id="menuBackBtn" style="display:none;">♾️ 무한 모드 시작 (아이템 모으기)</button>
+        <button class="primary-btn" id="menuBackBtn">♾️ 무한 모드 시작 (아이템 모으기)</button>
         <button class="secondary-btn" id="menuDexBtn">📖 새치 도감 (0/100)</button>
         <button class="secondary-btn" id="menuToolDexBtn"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" style="vertical-align:middle;flex-shrink:0;"><path d="M4 18 L18 5"/><path d="M7 21 L20 7"/><path d="M18 5 L20 7"/></svg><span>핀셋 도감 (1/24)</span></button>
         <button class="secondary-btn" id="menuHofBtn">🏆 명예의 전당</button>
@@ -1372,11 +1372,10 @@
     menuDexBtn.textContent = dexTitle
       ? `📖 새치 도감 (${dexFound}/100) · ${dexTitle.name}`
       : `📖 새치 도감 (${dexFound}/100)`;
-    // Onboarding flow: first-time player starts with 30s challenge; after completing 1 round, infinite mode unlocks!
-    const unlockedInfinite = ssGet('pluck_played_30s', '') === '1';
-    menuBackBtn.style.display = unlockedInfinite ? 'flex' : 'none';
-    menuTimeBtn.className = unlockedInfinite ? 'secondary-btn' : 'hard-btn';
-    menuTimeBtn.textContent = unlockedInfinite ? '⏱️ 1분 도전' : '⏱️ 1분 도전 시작!';
+    // Always show both 1-min challenge and infinite mode on the main menu
+    menuBackBtn.style.display = 'flex';
+    menuTimeBtn.className = 'hard-btn';
+    menuTimeBtn.textContent = '⏱️ 1분 도전';
     const toolKeys = Object.keys(TOOLS);
     const maxBest = getMaxBest();
     const unlockedToolsCount = toolKeys.filter(k => maxBest >= TOOLS[k].minPts).length;
@@ -3023,8 +3022,7 @@
     const elTL = document.getElementById('menuTimeBestLabel'); if (elTL) elTL.textContent = L.bestTime;
     menuBackBest.textContent = `${readBest('hard', 'back', 'chill')}${L.unit}`;
     menuTimeBest.textContent = `${readBest('hard', 'back', 'time')}${L.unit}`;
-    const unlockedInf = ssGet('pluck_played_30s', '') === '1';
-    menuTimeBtn.textContent = unlockedInf ? L.btnTime : L.btnTimeFirst;
+    menuTimeBtn.textContent = L.btnTime;
     menuBackBtn.textContent = L.btnChill;
     const dexFound = countDexFound();
     const dexTitle = getDexTitleInfo(dexFound).current;
